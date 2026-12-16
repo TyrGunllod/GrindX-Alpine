@@ -2,6 +2,10 @@
 
 <!-- version list -->
 
+## v1.0.0 (2026-12-16)
+
+- Initial Release
+
 ## v1.93.0 (2026-12-15)
 
 ### Bug Fixes
