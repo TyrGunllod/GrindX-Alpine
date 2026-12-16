@@ -1,0 +1,535 @@
+/* ==========================================
+   USERS MODULE STYLES
+   Boas Práticas: Responsive, Clean Code
+   ========================================== */
+/*
+.module-page {
+    padding: var(--space-2);
+    background: transparent;
+}*/
+
+.card {
+    background: var(--bg-card);
+    padding: var(--space-4);
+    border-radius: 1rem;
+    border: 1px solid var(--border-color);
+}
+
+/* Responsive Table */
+.table-responsive {
+    width: 100%;
+    overflow-x: auto;
+    background: var(--bg-card);
+    border-radius: 1rem;
+    border: 1px solid var(--border-color);
+}
+
+table {
+    border-collapse: collapse;
+}
+
+th {
+    text-align: center;
+    padding: 1rem;
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text-muted);
+    border-bottom: 1px solid var(--border-color);
+}
+
+td {
+    padding: 0.3rem;
+    border-bottom: 1px solid var(--border-color);
+    font-size: 0.875rem;
+}
+
+/* Modal Styling is now in shared/core.css */
+
+/* Filters */
+.search-field {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.search-field i {
+    position: absolute;
+    left: 1rem;
+    color: var(--text-muted);
+}
+
+.search-field input {
+    padding-left: 2.5rem;
+    width: 100%;
+}
+
+.flex-wrap { flex-wrap: wrap; }
+.text-right { text-align: right; }
+
+/* Avatar Standardization */
+.avatar-mini {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px; /* Matching the system squircle style */
+    object-fit: cover;
+    flex-shrink: 0;
+}
+
+td strong {
+    font-weight: 600;
+    font-size: 0.875rem;
+    white-space: nowrap;
+}
+
+.flex.items-center.gap-2 {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+/* Status Badges */
+.badge-success {
+    background: rgba(16, 185, 129, 0.1);
+    color: var(--success);
+}
+
+.badge-muted {
+    background: rgba(100, 116, 139, 0.1);
+    color: var(--text-muted);
+}
+
+/* Text Color Utilities */
+.text-success {
+    color: var(--success);
+}
+
+.text-muted {
+    color: var(--text-muted);
+}
+
+.btn-icon.text-success:hover {
+    background: rgba(16, 185, 129, 0.1);
+    color: var(--success);
+}
+
+.btn-icon.text-muted:hover {
+    background: rgba(100, 116, 139, 0.1);
+    color: var(--text-muted);
+}
+
+/* ==========================================
+   PERMISSIONS MODAL
+   ========================================== */
+.perm-container {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+}
+
+.perm-aba {
+    background: var(--bg-card, #fff);
+    border: 1px solid var(--border-color, #e2e8f0);
+    border-radius: 0.75rem;
+    overflow: hidden;
+}
+
+.perm-aba-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.75rem 1rem;
+    background: var(--bg-subtle, #f8fafc);
+    border-bottom: 1px solid var(--border-color, #e2e8f0);
+    cursor: default;
+}
+
+.perm-aba-title {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    font-weight: 600;
+    font-size: 0.9rem;
+    color: var(--text-main, #1e293b);
+}
+
+.perm-aba-title i {
+    font-size: 1rem;
+    width: 1.25rem;
+    text-align: center;
+    color: var(--text-muted, #94a3b8);
+}
+
+.perm-toggle-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    cursor: pointer;
+    font-size: 0.75rem;
+    color: var(--text-muted, #94a3b8);
+    user-select: none;
+    padding: 0.25rem 0.5rem;
+    border-radius: 0.375rem;
+    transition: background 0.15s, color 0.15s;
+}
+
+.perm-toggle-label:hover {
+    background: var(--bg-hover, #e2e8f0);
+    color: var(--text-main, #1e293b);
+}
+
+.perm-toggle-label input[type="checkbox"] {
+    width: 1rem;
+    height: 1rem;
+    cursor: pointer;
+}
+
+.perm-modules {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 0.25rem;
+    padding: 0.75rem 1rem;
+}
+
+.perm-checkbox {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.375rem 0.5rem;
+    border-radius: 0.375rem;
+    cursor: pointer;
+    font-size: 0.85rem;
+    color: var(--text-main, #1e293b);
+    transition: background 0.15s;
+}
+
+.perm-checkbox:hover {
+    background: var(--bg-hover, #f1f5f9);
+}
+
+.perm-checkbox input[type="checkbox"] {
+    width: 1rem;
+    height: 1rem;
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+.perm-checkbox i {
+    width: 1rem;
+    text-align: center;
+    font-size: 0.85rem;
+    color: var(--text-muted, #94a3b8);
+    flex-shrink: 0;
+}
+
+.perm-checkbox span {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.perm-checkbox-child {
+    padding-left: 1.5rem;
+}
+
+.badge-admin-only {
+    font-size: 0.65rem;
+    padding: 0.125rem 0.375rem;
+    border-radius: 0.25rem;
+    background: rgba(239, 68, 68, 0.1);
+    color: var(--danger, #ef4444);
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    flex-shrink: 0;
+}
+
+.perm-subgroup {
+    border-left: 2px solid var(--border-color, #e2e8f0);
+    margin-left: 0.5rem;
+    padding-left: 0.75rem;
+    grid-column: 1 / -1;
+}
+
+.perm-subgroup-header {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.375rem 0;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--text-muted, #94a3b8);
+}
+
+.perm-subgroup-header i {
+    font-size: 0.8rem;
+    width: 1rem;
+    text-align: center;
+}
+
+/* ==========================================
+   USER FORM MODAL (Profile Card Layout)
+   ========================================== */
+@media (min-width: 768px) {
+    #userModal .modal-card-wide {
+        max-width: 720px;
+    }
+}
+
+#userModal .modal-content .profile-card {
+    padding: 20px 24px;
+    border-radius: 0;
+    border-left: none;
+    border-right: none;
+    box-shadow: none;
+    background: transparent;
+}
+
+#userModal .modal-content .profile-card h2 {
+    font-size: 1.05rem;
+    margin: 0 0 18px;
+    color: var(--text-main);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+#userModal .modal-content .profile-card h2 i {
+    color: var(--primary);
+    font-size: 1.15rem;
+}
+
+#userModal .modal-content .field-divider {
+    margin: 16px 0;
+    border: none;
+    border-top: 1px solid var(--border-color);
+}
+
+#userModal .modal-header {
+    padding: var(--space-4) var(--space-6);
+    border-bottom: 1px solid var(--border-color);
+}
+
+#userModal .modal-footer {
+    padding: var(--space-4) var(--space-6);
+    border-top: 1px solid var(--border-color);
+}
+
+.section-label {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: var(--text-main);
+    margin-bottom: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.section-label i {
+    color: var(--primary);
+    font-size: 0.9rem;
+    width: 1.25rem;
+    text-align: center;
+}
+
+#userForm .form-group {
+    margin-bottom: 1rem;
+}
+
+#userForm .form-group label {
+    display: block;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    margin-bottom: 0.375rem;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+}
+
+#userForm .form-control {
+    width: 100%;
+    padding: 0.625rem 0.875rem;
+    border: 1px solid var(--border-color);
+    border-radius: 0.5rem;
+    background: var(--bg-input);
+    color: var(--text-main);
+    font-size: 0.875rem;
+    transition: border-color 0.15s, box-shadow 0.15s;
+    box-sizing: border-box;
+}
+
+#userForm .form-control:focus {
+    outline: none;
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
+}
+
+#userForm .form-control:read-only,
+#userForm .form-control[readonly] {
+    background: var(--bg-subtle);
+    cursor: default;
+    opacity: 0.8;
+}
+
+#userForm .form-hint {
+    display: block;
+    margin-top: 0.375rem;
+    font-size: 0.75rem;
+    color: var(--text-muted);
+}
+
+#userForm .input-with-btn {
+    display: flex;
+    gap: 0.375rem;
+}
+
+#userForm .search-btn {
+    flex-shrink: 0;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--border-color);
+    border-radius: 0.5rem;
+    background: var(--bg-card);
+    color: var(--text-muted);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    transition: background 0.15s, color 0.15s;
+}
+
+#userForm .search-btn:hover {
+    background: var(--bg-hover);
+    color: var(--primary);
+}
+
+#userForm .form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+}
+
+#userForm .form-row-3 {
+    grid-template-columns: 1fr 1fr 1fr;
+}
+
+#userForm .form-row-addr {
+    display: flex;
+    gap: 12px;
+}
+
+#userForm .form-row-cargo-class {
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    gap: 16px;
+}
+
+#userForm .form-group-grow {
+    flex: 1;
+    min-width: 0;
+}
+
+#userForm .form-group-sm {
+    flex: 0 0 80px;
+}
+
+#userForm .form-group-cep {
+    flex: 0 0 150px;
+}
+
+#userForm .form-group-bairro {
+    flex: 1;
+    min-width: 0;
+}
+
+#userForm .form-group-cidade {
+    flex: 0 0 200px;
+}
+
+#userForm .form-group-uf {
+    flex: 0 0 60px;
+}
+
+#userForm .form-group-cargo {
+    grid-column: span 1;
+}
+
+#userForm .form-group-class {
+    grid-column: span 1;
+}
+
+@media (max-width: 767px) {
+    #userModal .modal-card-wide {
+        max-width: 100%;
+        margin: 0.5rem;
+        max-height: 95vh;
+    }
+
+    #userModal .modal-content {
+        padding: 0;
+    }
+
+    #userForm .form-row,
+    #userForm .form-row-3,
+    #userForm .form-row-cargo-class {
+        grid-template-columns: 1fr;
+    }
+
+    #userForm .form-row-addr {
+        flex-wrap: wrap;
+    }
+
+    #userForm .form-group-sm,
+    #userForm .form-group-cep,
+    #userForm .form-group-uf {
+        flex: 1;
+    }
+}
+
+/* Responsive: table to cards (mobile) */
+@media (max-width: 767px) {
+  .table-responsive table,
+  .table-responsive thead,
+  .table-responsive tbody,
+  .table-responsive tr,
+  .table-responsive th,
+  .table-responsive td {
+    display: block;
+  }
+  .table-responsive thead {
+    display: none;
+  }
+  .table-responsive tbody tr {
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: var(--space-3);
+    padding: var(--space-3);
+    margin-bottom: var(--space-3);
+  }
+  .table-responsive td {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: var(--space-2) 0;
+    border-bottom: none;
+    font-size: 0.85rem;
+    text-align: left;
+  }
+  .table-responsive td::before {
+    content: attr(data-label);
+    font-weight: 600;
+    color: var(--text-muted);
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    flex-shrink: 0;
+    margin-right: var(--space-2);
+  }
+  .table-responsive td:last-child {
+    border-top: 1px solid var(--border-color);
+    margin-top: var(--space-2);
+    padding-top: var(--space-2);
+  }
+}

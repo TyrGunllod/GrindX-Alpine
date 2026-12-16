@@ -1,0 +1,8 @@
+exclude = [".opencode/skills/create-standalone-module/templates/"]
+
+[lint]
+select = ["E", "F", "I"]
+ignore = ["E501"]
+
+[lint.per-file-ignores]
+"alembic/versions/*" = ["I001"]

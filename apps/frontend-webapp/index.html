@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <base href="/">
+    <meta name="description" content="Portal de Acesso Seguro — GrindX">
+    <title>GrindX — Login</title>
+    
+    <!-- Favicon & PWA Assets -->
+    <link rel="icon" type="image/x-icon" href="assets/favicon.ico">
+    <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png">
+    <link rel="mask-icon" href="assets/mask-icon.svg" color="#00c2e0">
+    <link rel="manifest" href="assets/site.webmanifest">
+    <meta name="theme-color" content="#00c2e0">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <script>
+        // Deploy: em produção (Render), aponta para as APIs públicas
+        if (location.hostname.indexOf('onrender.com') !== -1) {
+            window.__GRINDX_API_URL = 'https://api-postgres-jc35.onrender.com/v1';
+            window.__GRINDX_AGENT_URL = 'https://agente-ia-gexd.onrender.com';
+        }
+    </script>
+    
+    <!-- Shared Design System -->
+    <link rel="stylesheet" href="shared/core.css">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="login-page">
+    <div class="background-blobs" aria-hidden="true">
+        <div class="blob blob-1"></div>
+        <div class="blob blob-2"></div>
+    </div>
+
+    <main class="container">
+         <div class="card login-card animate-in">
+            <header class="text-center mb-8">
+                 <div class="font-display" style="font-size: 2.5rem; letter-spacing: 4px; color: var(--text-main);" aria-hidden="true">
+                     GRIND<span style="color: var(--brand-is);">X</span>
+                 </div>
+                  <h1 id="mainTitle" style="font-size: 1.25rem; font-weight: 600;">Bem-vindo</h1>
+                 <p class="text-muted" id="subTitle">Acesse sua conta para continuar</p>
+             </header>
+
+            <form id="loginForm" class="grid" novalidate>
+                <div class="form-group">
+                    <label for="username" id="labelUser">Usuário</label>
+                    <input type="text" id="username" name="username" 
+                           autocomplete="username" required 
+                           aria-describedby="userHint"
+                           placeholder="Ex: admin">
+                </div>
+
+                <div class="form-group">
+                    <label for="password" id="labelPass">Senha</label>
+                    <input type="password" id="password" name="password" 
+                           autocomplete="current-password" required
+                           placeholder="••••••••">
+                    <a href="#" class="link-sm forgot-link" id="linkForgot" onclick="window.auth.openForgotModal(event)">Esqueceu a senha?</a>
+                </div>
+
+                <div class="flex items-center gap-2 mb-4">
+                    <input type="checkbox" id="remember" name="remember">
+                    <label for="remember" class="text-sm">Lembrar de mim</label>
+                </div>
+
+                <button type="submit" class="btn btn-primary w-full" id="btnSubmit">
+                    <span>Entrar no Sistema</span>
+                </button>
+
+                <div id="errorMessage" class="alert alert-error" role="alert" aria-live="polite"></div>
+            </form>
+
+            <details style="margin-top: 1rem; text-align: center;">
+                <summary class="text-sm" style="cursor: pointer; color: var(--text-muted);">Configurar API</summary>
+                <div class="form-group" style="margin-top: 0.5rem; text-align: left;">
+                    <label for="apiUrl">Endereço da API</label>
+                    <input type="url" id="apiUrl" placeholder="http://host:porta/v1" autocomplete="off">
+                    <button type="button" class="btn w-full" id="btnApiSave" style="margin-top: 0.5rem;">Salvar e recarregar</button>
+                </div>
+            </details>
+
+            <div style="text-align: center; font-size: 0.7rem; color: var(--text-muted); margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid var(--border-color);">
+                © 2026 GrindX. Desenvolvido por Alex Grellet.<br>
+                <span id="versionDisplay"></span>
+            </div>
+        </div>
+
+        <!-- Forgot Password Modal -->
+        <div class="modal-overlay hidden" id="forgotModal">
+            <div class="modal">
+                <div class="modal-header">
+                    <h2>Recuperar Senha</h2>
+                    <button type="button" class="modal-close" onclick="window.auth.closeForgotModal()" aria-label="Fechar">&times;</button>
+                </div>
+                <form id="forgotForm" class="modal-content grid" novalidate>
+                    <p class="text-muted" style="margin-bottom: 1rem;">
+                        Digite seu usuário para receber uma nova senha no e-mail cadastrado.
+                    </p>
+                    <div class="form-group">
+                        <label for="forgotUsername">Usuário</label>
+                        <input type="text" id="forgotUsername" name="username" autocomplete="username" required placeholder="Ex: admin">
+                    </div>
+                    <button type="submit" class="btn btn-primary w-full" id="btnForgot">
+                        <span>Enviar Nova Senha</span>
+                    </button>
+                    <div id="forgotMessage" class="alert" role="alert" aria-live="polite"></div>
+                    <a href="#" class="link-sm" onclick="window.auth.closeForgotModal(); return false;" style="text-align: center; display: block; margin-top: 0.5rem;">
+                        Voltar para o login
+                    </a>
+                </form>
+            </div>
+        </div>
+    </main>
+
+    <!-- Core Scripts -->
+    <script src="shared/config.js"></script>
+    <script src="shared/app.js"></script>
+    <script src="shared/apiService.js"></script>
+    <script src="shared/validation.js"></script>
+    <script src="shared/components/LoadingSpinner.js"></script>
+    <script src="shared/skinLoader.js"></script>
+    <script src="script.js"></script>
+    <script>
+        (function () {
+            const input = document.getElementById('apiUrl');
+            const saved = localStorage.getItem('grindx_api_url');
+            input.value = saved || (window.GRINDX_CONFIG ? window.GRINDX_CONFIG.API_BASE_URL : '');
+            document.getElementById('btnApiSave').addEventListener('click', function () {
+                const url = (input.value || '').trim().replace(/\/+$/, '');
+                try {
+                    if (url) { new URL(url); } else { throw 0; }
+                } catch (e) {
+                    input.focus();
+                    return;
+                }
+                if (url) { localStorage.setItem('grindx_api_url', url); }
+                else { localStorage.removeItem('grindx_api_url'); }
+                location.reload();
+            });
+        })();
+    </script>
+</body>
+</html>
+
+
+

@@ -1,0 +1,65 @@
+networks:
+  nest:
+    driver: bridge
+
+services:
+  frontend:
+    image: localhost/grindx-frontend:latest
+    container_name: grindx-frontend
+    ports:
+      - "8101:80"
+      - "443:443"
+      - "8001:8001"
+      - "8002:8002"
+    volumes:
+      - ${HOME:-.}/Containers/volumes/grindx/frontend/nginx.conf:/etc/nginx/conf.d/default.conf:ro,z
+      - ./.certs:/etc/nginx/certs:ro,z
+    networks:
+      - nest
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:80/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 5s
+    restart: unless-stopped
+
+  api-sqlserver:
+    image: localhost/grindx-api-sqlserver:latest
+    container_name: grindx-api-sqlserver
+    user: "1001:1001"
+    network_mode: "container:grindx-frontend"
+    env_file: ./.env
+    environment:
+      - PYTHONPATH=/app:/app/packages
+    volumes:
+      - ./.env:/app/.env:z
+      - ./packages:/app/packages:z
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8001/health')"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 15s
+    restart: unless-stopped
+
+  api-postgres:
+    image: localhost/grindx-api-postgres:latest
+    container_name: grindx-api-postgres
+    user: "1001:1001"
+    network_mode: "container:grindx-frontend"
+    env_file: ./.env
+    environment:
+      - PYTHONPATH=/app:/app/packages
+      - IMPORT_AUTO_RESTART=true
+    volumes:
+      - ./.env:/app/.env:z
+      - ./packages:/app/packages:z
+      - ${HOME:-.}/Containers/volumes/grindx/api-postgres/uploads:/app/uploads:z
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8002/health')"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 15s
+    restart: unless-stopped

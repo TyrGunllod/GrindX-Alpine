@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestão de Skins</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="../../shared/core.css">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="module-page">
+        <header class="page-header mb-8">
+            <div>
+                <div class="page-header-container">
+                    <h1>Gestão de Skins</h1>
+                    <span class="viz-version" id="viz-version" aria-label="Versão do sistema"></span>
+                </div>
+                <p class="text-muted">Visual e tema customizável por empresa.</p>
+            </div>
+            <div class="actions-group" style="margin-top: var(--space-4);">
+<button class="btn btn-primary" id="btnImportSkin" title="Importar Skin">
+    <i class="fas fa-file-import"></i> <span class="hide-mobile">Importar Skin</span>
+</button>
+<button class="btn btn-primary" id="btnUseTemplate" title="Usar Template">
+    <i class="fas fa-th-large"></i> <span class="hide-mobile">Usar Template</span>
+</button>
+            </div>
+        </header>
+
+        <div class="skins-grid" id="skinsGrid" style="margin-top: 1.5rem;">
+            <!-- Skins serão renderizadas aqui -->
+        </div>
+
+        <!-- Modal de Edição -->
+        <div class="modal-overlay" id="skinModal" style="display: none;">
+            <div class="modal-card skin-modal">
+                <div class="modal-header">
+                    <h2 id="modalTitle">Nova Skin</h2>
+                    <div class="modal-header-actions">
+                        <label class="advanced-mode-switch">
+                            <input type="checkbox" id="advancedModeToggle">
+                            <span class="slider"></span>
+                            Tokens Extras
+                        </label>
+                    </div>
+                </div>
+
+                <form id="skinForm" class="skin-form modal-content">
+                    <!-- Identidade -->
+                    <fieldset class="form-section">
+                        <legend>Identidade</legend>
+                        <div class="form-row">
+                            <label for="skinName">Nome da Skin</label>
+                            <input type="text" id="skinName" required placeholder="Ex: Acme Corp Blue">
+                        </div>
+                        <div class="form-row">
+                            <label for="companyName">Nome da Empresa no Sistema</label>
+                            <input type="text" id="companyName" placeholder="Ex: Acme Corporation">
+                        </div>
+                        <div class="form-row">
+                            <label for="copyrightText">Copyright</label>
+                            <input type="text" id="copyrightText" placeholder="© 2026 Acme Corp. Todos os direitos reservados." readonly>
+                        </div>
+                        <div class="form-row">
+                            <label for="logoUpload">Upload do Logo</label>
+                            <div class="upload-area">
+                                <input type="file" id="logoFile" accept="image/*">
+                                <div class="upload-preview" id="logoPreview">
+                                    <i class="fas fa-cloud-upload-alt"></i>
+                                    <span>Arraste um arquivo ou clique para selecionar</span>
+                                </div>
+                            </div>
+                        </div>
+                    </fieldset>
+
+                    <!-- Cores Básicas -->
+                    <fieldset class="form-section basic-colors">
+                        <legend>Cores Básicas</legend>
+                        <div class="color-grid">
+                            <!-- Primary -->
+                            <div class="color-input-group">
+                                <label for="colorPrimary">Primary</label>
+                                <div class="color-input-wrapper">
+                                    <input type="color" id="colorPrimary" value="#00c2e0">
+                                    <input type="text" id="colorPrimaryText" placeholder="#hex, rgb(), oklch(), color-mix()..." value="#00c2e0">
+                                </div>
+                            </div>
+                            <!-- Danger -->
+                            <div class="color-input-group">
+                                <label for="colorDanger">Danger</label>
+                                <div class="color-input-wrapper">
+                                    <input type="color" id="colorDanger" value="#ef4444">
+                                    <input type="text" id="colorDangerText" placeholder="#hex, rgb(), oklch(), color-mix()..." value="#ef4444">
+                                </div>
+                            </div>
+                            <!-- Success -->
+                            <div class="color-input-group">
+                                <label for="colorSuccess">Success</label>
+                                <div class="color-input-wrapper">
+                                    <input type="color" id="colorSuccess" value="#10b981">
+                                    <input type="text" id="colorSuccessText" placeholder="#hex, rgb(), oklch(), color-mix()..." value="#10b981">
+                                </div>
+                            </div>
+                            <!-- Warning -->
+                            <div class="color-input-group">
+                                <label for="colorWarning">Warning</label>
+                                <div class="color-input-wrapper">
+                                    <input type="color" id="colorWarning" value="#f59e0b">
+                                    <input type="text" id="colorWarningText" placeholder="#hex, rgb(), oklch(), color-mix()..." value="#f59e0b">
+                                </div>
+                            </div>
+                            <!-- Background Main -->
+                            <div class="color-input-group">
+                                <label for="colorBgMain">Background Main</label>
+                                <div class="color-input-wrapper">
+                                    <input type="color" id="colorBgMain" value="#f8fafc">
+                                    <input type="text" id="colorBgMainText" placeholder="#hex, rgb(), oklch(), color-mix()..." value="#f8fafc">
+                                </div>
+                            </div>
+                            <!-- Background Card -->
+                            <div class="color-input-group">
+                                <label for="colorBgCard">Background Card</label>
+                                <div class="color-input-wrapper">
+                                    <input type="color" id="colorBgCard" value="#ffffff">
+                                    <input type="text" id="colorBgCardText" placeholder="#hex, rgb(), oklch(), color-mix()..." value="#ffffff">
+                                </div>
+                            </div>
+                        </div>
+                        <div class="section-preview" id="previewBasic">
+                            <div class="section-preview-inner">
+                                <div class="section-preview-row">
+                                    <span class="section-preview-btn" id="pbBtn">Botão</span>
+                                    <span class="section-preview-badge" id="pbSuccess">Sucesso</span>
+                                    <span class="section-preview-badge" id="pbDanger">Erro</span>
+                                    <span class="section-preview-badge" id="pbWarning">Atenção</span>
+                                </div>
+                                <div class="section-preview-row">
+                                    <span class="section-preview-box" id="pbCard">Card com fundo</span>
+                                </div>
+                            </div>
+                        </div>
+                    </fieldset>
+
+                    <!-- Cores Avançadas -->
+                    <fieldset class="form-section advanced-colors">
+                        <legend>Cores Avançadas</legend>
+                        <div class="color-grid">
+                            <!-- Primary Hover -->
+                            <div class="color-input-group">
+                                <label for="colorPrimaryHover">Primary Hover</label>
+                                <div class="color-input-wrapper">
+                                    <input type="color" id="colorPrimaryHover" value="#00a8c4">
+                                    <input type="text" id="colorPrimaryHoverText" placeholder="#hex, rgb(), oklch(), color-mix()..." value="#00a8c4">
+                                </div>
+                            </div>
+                            <!-- Text Main -->
+                            <div class="color-input-group">
+                                <label for="colorTextMain">Text Main</label>
+                                <div class="color-input-wrapper">
+                                    <input type="color" id="colorTextMain" value="#1e293b">
+                                    <input type="text" id="colorTextMainText" placeholder="#hex, rgb(), oklch(), color-mix()..." value="#1e293b">
+                                </div>
+                            </div>
+                            <!-- Text Muted -->
+                            <div class="color-input-group">
+                                <label for="colorTextMuted">Text Muted</label>
+                                <div class="color-input-wrapper">
+                                    <input type="color" id="colorTextMuted" value="#64748b">
+                                    <input type="text" id="colorTextMutedText" placeholder="#hex, rgb(), oklch(), color-mix()..." value="#64748b">
+                                </div>
+                            </div>
+                            <!-- Border Color -->
+                            <div class="color-input-group">
+                                <label for="colorBorderColor">Border Color</label>
+                                <div class="color-input-wrapper">
+                                    <input type="color" id="colorBorderColor" value="#e2e8f0">
+                                    <input type="text" id="colorBorderColorText" placeholder="#hex, rgb(), oklch(), color-mix()..." value="#e2e8f0">
+                                </div>
+                            </div>
+                            <!-- Focus Ring -->
+                            <div class="color-input-group">
+                                <label for="colorFocusRing">Focus Ring</label>
+                                <div class="color-input-wrapper">
+                                    <input type="color" id="colorFocusRing" value="#00c2e0">
+                                    <input type="text" id="colorFocusRingText" placeholder="#hex, rgb(), oklch(), color-mix()..." value="rgba(0, 194, 224, 0.35)">
+                                </div>
+                            </div>
+                        </div>
+                        <div class="section-preview" id="previewAdvanced">
+                            <div class="section-preview-inner">
+                                <div class="section-preview-row">
+                                    <span class="section-preview-btn" id="paBtn">Hover</span>
+                                    <span class="section-preview-text" id="paTextMain">Texto principal</span>
+                                    <span class="section-preview-text" id="paTextMuted" style="font-size:0.65rem">Legenda</span>
+                                </div>
+                                <div class="section-preview-row">
+                                    <span class="section-preview-box" id="paBorder">Borda</span>
+                                    <input class="section-preview-input-mock" id="paFocus" value="Input focado" readonly>
+                                </div>
+                            </div>
+                        </div>
+                    </fieldset>
+
+                    <!-- Dark Mode -->
+                    <fieldset class="form-section dark-mode-tokens">
+                        <legend>Dark Mode</legend>
+                        <div class="color-grid">
+                            <!-- Background Main Dark -->
+                            <div class="color-input-group">
+                                <label for="colorBgMainDark">Background Main Dark</label>
+                                <div class="color-input-wrapper">
+                                    <input type="color" id="colorBgMainDark" value="#0f172a">
+                                    <input type="text" id="colorBgMainDarkText" placeholder="#hex, rgb(), oklch(), color-mix()..." value="#0f172a">
+                                </div>
+                            </div>
+                            <!-- Background Card Dark -->
+                            <div class="color-input-group">
+                                <label for="colorBgCardDark">Background Card Dark</label>
+                                <div class="color-input-wrapper">
+                                    <input type="color" id="colorBgCardDark" value="#1e293b">
+                                    <input type="text" id="colorBgCardDarkText" placeholder="#hex, rgb(), oklch(), color-mix()..." value="#1e293b">
+                                </div>
+                            </div>
+                            <!-- Text Main Dark -->
+                            <div class="color-input-group">
+                                <label for="colorTextMainDark">Text Main Dark</label>
+                                <div class="color-input-wrapper">
+                                    <input type="color" id="colorTextMainDark" value="#f8fafc">
+                                    <input type="text" id="colorTextMainDarkText" placeholder="#hex, rgb(), oklch(), color-mix()..." value="#f8fafc">
+                                </div>
+                            </div>
+                            <!-- Text Muted Dark -->
+                            <div class="color-input-group">
+                                <label for="colorTextMutedDark">Text Muted Dark</label>
+                                <div class="color-input-wrapper">
+                                    <input type="color" id="colorTextMutedDark" value="#94a3b8">
+                                    <input type="text" id="colorTextMutedDarkText" placeholder="#hex, rgb(), oklch(), color-mix()..." value="#94a3b8">
+                                </div>
+                            </div>
+                            <!-- Border Color Dark -->
+                            <div class="color-input-group">
+                                <label for="colorBorderColorDark">Border Color Dark</label>
+                                <div class="color-input-wrapper">
+                                    <input type="color" id="colorBorderColorDark" value="#ffffff">
+                                    <input type="text" id="colorBorderColorDarkText" placeholder="#hex, rgb(), oklch(), color-mix()..." value="rgba(255, 255, 255, 0.05)">
+                                </div>
+                            </div>
+                        </div>
+                        <div class="section-preview" id="previewDark">
+                            <div class="section-preview-inner">
+                                <div class="section-preview-row">
+                                    <span class="section-preview-btn" id="pdBtn">Botão</span>
+                                    <span class="section-preview-badge" id="pdSuccess">Sucesso</span>
+                                    <span class="section-preview-badge" id="pdDanger">Erro</span>
+                                </div>
+                                <div class="section-preview-row">
+                                    <span class="section-preview-box" id="pdCard">Card Dark</span>
+                                </div>
+                            </div>
+                        </div>
+                    </fieldset>
+
+                    <!-- Tokens Extras -->
+                    <fieldset class="form-section advanced-only" style="display: none;">
+                        <legend>Tokens Extras</legend>
+                        <div class="form-row">
+                            <label for="radiusMd">Border Radius (md)</label>
+                            <input type="text" id="radiusMd" placeholder="0.5rem" value="0.5rem">
+                        </div>
+                        <div class="form-row">
+                            <label for="radiusLg">Border Radius (lg)</label>
+                            <input type="text" id="radiusLg" placeholder="0.75rem" value="0.75rem">
+                        </div>
+                        <div class="form-row">
+                            <label for="radiusSm">Border Radius (sm)</label>
+                            <input type="text" id="radiusSm" placeholder="0.25rem" value="0.25rem">
+                        </div>
+                        <div class="form-row">
+                            <label for="radiusXl">Border Radius (xl)</label>
+                            <input type="text" id="radiusXl" placeholder="1.5rem" value="1.5rem">
+                        </div>
+                        <div class="form-row">
+                            <label for="shadowCard">Shadow Card</label>
+                            <input type="text" id="shadowCard" placeholder="0 10px 25px rgba(0,0,0,0.1)" value="0 10px 25px rgba(0,0,0,0.1)">
+                        </div>
+                        <div class="form-row">
+                            <label for="shadowModal">Shadow Modal</label>
+                            <input type="text" id="shadowModal" placeholder="0 20px 25px -5px rgba(0,0,0,0.2)" value="0 20px 25px -5px rgba(0,0,0,0.2)">
+                        </div>
+                        <div class="section-preview" id="previewTokens">
+                            <div class="section-preview-inner">
+                                <div class="section-preview-row">
+                                    <span class="section-preview-box" id="ptRadiusSm">sm</span>
+                                    <span class="section-preview-box" id="ptRadiusMd">md</span>
+                                    <span class="section-preview-box" id="ptRadiusLg">lg</span>
+                                    <span class="section-preview-box" id="ptRadiusXl">xl</span>
+                                </div>
+                                <div class="section-preview-row">
+                                    <span class="section-preview-box" id="ptShadowCard">Card Shadow</span>
+                                    <span class="section-preview-box" id="ptShadowModal">Modal Shadow</span>
+                                </div>
+                            </div>
+                        </div>
+                    </fieldset>
+
+<div class="form-section-row">
+
+                     <!-- Fontes -->
+                     <fieldset class="form-section">
+                         <legend>Fontes</legend>
+                         <div class="form-row">
+                             <label for="fontHeading">Fonte de Títulos</label>
+                             <select id="fontHeading">
+                                 <option value="Barlow Condensed">Barlow Condensed</option>
+                                 <option value="DM Sans">DM Sans</option>
+                                 <option value="Inter">Inter</option>
+                                 <option value="Roboto">Roboto</option>
+                                 <option value="Open Sans">Open Sans</option>
+                                 <option value="Lato">Lato</option>
+                                 <option value="Montserrat">Montserrat</option>
+                                 <option value="Poppins">Poppins</option>
+                                 <option value="Nunito">Nunito</option>
+                                 <option value="Source Sans Pro">Source Sans Pro</option>
+                             </select>
+                         </div>
+                          <div class="form-row">
+                              <label for="fontBody">Fonte de Texto</label>
+                              <select id="fontBody">
+                                  <option value="DM Sans">DM Sans</option>
+                                  <option value="Barlow Condensed">Barlow Condensed</option>
+                                  <option value="Inter">Inter</option>
+                                  <option value="Roboto">Roboto</option>
+                                  <option value="Open Sans">Open Sans</option>
+                                  <option value="Lato">Lato</option>
+                                  <option value="Montserrat">Montserrat</option>
+                                  <option value="Poppins">Poppins</option>
+                                  <option value="Nunito">Nunito</option>
+                                  <option value="Source Sans Pro">Source Sans Pro</option>
+                              </select>
+                          </div>
+                          <div class="form-row">
+                              <label for="fontModule">Fonte dos Módulos (Sidebar/Topbar)</label>
+                              <select id="fontModule">
+                                  <option value="DM Sans">DM Sans</option>
+                                  <option value="Barlow Condensed">Barlow Condensed</option>
+                                  <option value="Inter">Inter</option>
+                                  <option value="Roboto">Roboto</option>
+                                  <option value="Open Sans">Open Sans</option>
+                                  <option value="Lato">Lato</option>
+                                  <option value="Montserrat">Montserrat</option>
+                                  <option value="Poppins">Poppins</option>
+                                  <option value="Nunito">Nunito</option>
+                                  <option value="Source Sans Pro">Source Sans Pro</option>
+                              </select>
+                          </div>
+                          <div class="section-preview" id="previewFonts">
+                              <div class="section-preview-inner">
+                                  <div class="section-preview-heading" id="pfHeading">Título Exemplo</div>
+                                  <div class="section-preview-body" id="pfBody">Texto corpo com a fonte selecionada para demonstração.</div>
+                                  <div class="section-preview-module" id="pfModule" style="font-size:0.85rem;margin-top:8px;padding-top:8px;border-top:1px solid var(--border-color);opacity:0.7">Módulos — Sidebar / Topbar</div>
+                              </div>
+                          </div>
+                      </fieldset>
+
+                  </div><!-- /.form-section-row -->
+
+                  <!-- Importar Fontes -->
+                  <fieldset class="form-section">
+                      <legend>Importar Fontes (ZIP)</legend>
+                      <div class="form-row">
+                          <label for="customFontFile">Arquivo ZIP com fontes</label>
+                          <div class="upload-area font-upload-area" id="fontUploadArea">
+                              <input type="file" id="customFontFile" accept=".zip">
+                              <div class="upload-preview" id="fontUploadPreview">
+                                  <i class="fas fa-file-archive"></i>
+                                  <span>Clique para selecionar um arquivo ZIP</span>
+                              </div>
+                          </div>
+                      </div>
+                      <div class="font-import-status" id="fontImportStatus"></div>
+                      <div class="font-suggestion">
+                          <i class="fas fa-external-link-alt"></i>
+                          <a href="https://www.fontsquirrel.com/fonts/list/tag" target="_blank" rel="noopener noreferrer">
+                              Baixe fontes gratuitas no Font Squirrel
+                          </a>
+                      </div>
+                   </fieldset>
+
+                   <!-- Importar Fonte de Icones -->
+                   <fieldset class="form-section">
+                       <legend>Importar Fonte de Icones</legend>
+                       <div class="form-row">
+                           <label for="iconFontName">Nome da Fonte de Icones</label>
+                           <input type="text" id="iconFontName" placeholder="Ex: Material Icons">
+                       </div>
+                       <div class="form-row">
+                           <label for="iconFontFile">Arquivo de fonte (.woff2, .ttf, .woff, .otf)</label>
+                           <div class="upload-area" id="iconUploadArea">
+                               <input type="file" id="iconFontFile" accept=".woff2,.ttf,.woff,.otf">
+                               <div class="upload-preview" id="iconUploadPreview">
+                                   <i class="fas fa-icons"></i>
+                                   <span>Clique para selecionar um arquivo de fonte</span>
+                               </div>
+                           </div>
+                       </div>
+                       <div class="font-import-status" id="iconImportStatus"></div>
+                       <button class="btn btn-sm btn-danger" id="btnRemoveIconFont" type="button" style="display:none;">
+                           <i class="fas fa-trash"></i> Remover fonte de icones
+                       </button>
+                   </fieldset>
+
+                 </form>
+
+                <div class="modal-footer">
+                    <button class="btn" id="btnResetSkin" type="button">
+                        <i class="fas fa-undo"></i> Reset
+                    </button>
+                    <button class="btn" id="btnAutoDarkMode" type="button" style="display: none;">
+                        <i class="fas fa-adjust"></i> Gerar Dark Mode
+                    </button>
+<button class="btn btn-secondary" id="btnCloseModal" type="button">
+    <i class="fas fa-times"></i> Cancelar
+</button>
+                    <button class="btn btn-primary" id="btnSaveSkin" type="submit" form="skinForm">
+                        <i class="fas fa-save"></i> Salvar
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Template Picker Modal -->
+        <div class="modal-overlay" id="templateModal" style="display: none;">
+            <div class="modal-card template-modal">
+                <div class="modal-header">
+                    <h2>Escolher Template</h2>
+                    <button class="btn-icon" id="btnCloseTemplateModal">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+                <div class="modal-content">
+                    <div class="template-grid" id="templateGrid">
+                        <!-- Templates serão carregados aqui -->
+                    </div>
+                </div>
+                <div class="modal-footer">
+<button class="btn btn-secondary" id="btnCancelTemplate" type="button">
+    Cancelar
+</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/opentype.js/1.3.4/opentype.min.js"></script>
+    <script src="../../shared/config.js"></script>
+    <script src="../../shared/app.js"></script>
+    <script src="../../shared/inactivity.js"></script>
+    <script src="../../shared/apiService.js"></script>
+    <script src="../../shared/baseController.js"></script>
+    <script src="../../shared/components/LoadingSpinner.js"></script>
+    <script src="../../shared/skinLoader.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>

@@ -1,0 +1,118 @@
+# =========================
+# Python
+# =========================
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.egg-info/
+*.egg
+dist/
+build/
+*.whl
+
+# =========================
+# Virtual Environments
+# =========================
+venv/
+.venv/
+env/
+
+# =========================
+# Environment Variables
+# =========================
+.env
+.env.local
+.env.production
+.env.prod
+*.prod.env
+.env.sqlserver
+.env.postgres
+
+# =========================
+# IDE / Editor
+# =========================
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.project
+.classpath
+.settings/
+
+# =========================
+# Testing
+# =========================
+.pytest_cache/
+.coverage
+htmlcov/
+.tox/
+
+# =========================
+# OS
+# =========================
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# =========================
+# Logs
+# =========================
+*.log
+logs/
+
+# =========================
+# Uploads (runtime artifacts)
+# =========================
+apps/api-postgres/uploads/fonts/*
+apps/api-postgres/uploads/icons/*
+apps/api-postgres/uploads/logos/*
+!apps/api-postgres/uploads/logos/grindx_logo.png
+
+# =========================
+# Import (module zips)
+# =========================
+import/
+
+# =========================
+# Imported Modules (not default)
+# Default modules: users, admin-skins, home, importer, structure, profile
+# Backend: iam, org, portal are system modules
+# =========================
+apps/frontend-webapp/modules/*
+!apps/frontend-webapp/modules/admin-skins
+!apps/frontend-webapp/modules/home
+!apps/frontend-webapp/modules/importer
+!apps/frontend-webapp/modules/structure
+!apps/frontend-webapp/modules/users
+!apps/frontend-webapp/modules/admins
+!apps/frontend-webapp/modules/profile
+!apps/frontend-webapp/modules/auditoria
+!apps/frontend-webapp/modules/configurar-agente
+!apps/frontend-webapp/modules/mensagens
+
+# =========================
+# Runtime Skins (escritas pela API de themes em SKINS_DIR)
+# Fallback do frontend: grindx-default.json
+# =========================
+apps/frontend-webapp/skins/*
+!apps/frontend-webapp/skins/_template.json
+!apps/frontend-webapp/skins/grindx-default.json
+!apps/frontend-webapp/skins/interozone-green.json
+
+# =========================
+# Containers
+# =========================
+*.tar
+compose.yaml.old
+
+# =========================
+# Runtime Volumes
+# =========================
+Containers/
+
+# =========================
+# Superpowers (planos em execução)
+# =========================
+.superpowers/

@@ -1,0 +1,255 @@
+/* ==========================================
+   STRUCTURE MODULE STYLES
+   ========================================== */
+
+.aba-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: 1rem;
+    padding: var(--space-4);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+}
+
+.aba-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-bottom: var(--space-2);
+    border-bottom: 2px solid var(--primary);
+}
+
+.aba-header h3 {
+    font-size: 1.125rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.modulos-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.modulo-item {
+    background: var(--bg-main);
+    padding: 0.75rem 1rem;
+    border-radius: 0.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 0.875rem;
+}
+
+.modulo-info {
+    display: flex;
+    flex-direction: column;
+}
+
+.modulo-url {
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    font-family: monospace;
+}
+
+.loading-state {
+    grid-column: 1 / -1;
+    text-align: center;
+    padding: var(--space-8);
+    color: var(--text-muted);
+}
+
+.form-control {
+    width: 100%;
+    padding: 0.75rem 1rem;
+    background: var(--bg-main);
+    border: 1px solid var(--border-color);
+    border-radius: 0.75rem;
+    color: var(--text-main);
+    font-size: 1rem;
+    transition: border-color 0.2s;
+    font-family: inherit;
+}
+
+.form-control:focus {
+    border-color: var(--primary);
+    outline: none;
+}
+
+.form-group label {
+    display: block;
+    margin-bottom: 0.25rem;
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--text-main);
+}
+
+.form-hint {
+    display: block;
+    font-size: 0.75rem;
+    color: var(--text-muted, #94a3b8);
+    margin-top: 4px;
+}
+
+/* nested sub-aba cards */
+.sub-abas-section {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    margin: var(--space-2) 0;
+}
+/*
+.aba-card + .aba-card {
+    margin-top: var(--space-4);
+}*/
+
+.aba-card[style*="margin-left"] {
+    background: var(--bg-card);
+    border-radius: 0.75rem;
+    padding: var(--space-4);
+}
+
+.url-input-row {
+    display: flex;
+    gap: 0.5rem;
+    align-items: stretch;
+}
+
+.url-input-row .form-control {
+    flex: 1;
+}
+
+.btn-browse {
+    width: 44px;
+    min-width: 44px;
+    border: 1px solid var(--border-color);
+    border-radius: 0.75rem;
+    background: var(--bg-card);
+    color: var(--text-main);
+}
+
+.btn-browse:hover {
+    background: var(--bg-card-hover);
+    border-color: var(--primary);
+    color: var(--primary);
+}
+
+.btn-browse:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+.field-readonly {
+    opacity: 0.5;
+    pointer-events: none;
+}
+
+.structure-modal {
+    display: flex;
+    flex-direction: column;
+    max-height: 90vh;
+}
+
+.structure-modal .modal-header,
+.structure-modal .modal-footer {
+    flex-shrink: 0;
+}
+
+.picker-modal .modal-header {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    flex-wrap: wrap;
+}
+
+.picker-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.375rem;
+    padding: 0.5rem 0;
+}
+
+.picker-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.75rem 1rem;
+    background: var(--bg-main);
+    border: 1px solid var(--border-color);
+    border-radius: 0.5rem;
+    cursor: pointer;
+    transition: border-color 0.2s, background 0.2s;
+    text-align: left;
+    width: 100%;
+    font: inherit;
+    color: var(--text-main);
+}
+
+.picker-item:hover {
+    border-color: var(--primary);
+    background: var(--bg-card-hover);
+}
+
+.picker-item.linked {
+    opacity: 0.6;
+}
+
+.picker-item-info {
+    display: flex;
+    flex-direction: column;
+    gap: 0.125rem;
+    min-width: 0;
+}
+
+.picker-item-name {
+    font-weight: 600;
+    font-size: 0.9rem;
+}
+
+.picker-item-path {
+    font-size: 0.75rem;
+    font-family: monospace;
+    color: var(--text-muted);
+}
+
+.picker-item-badge {
+    font-size: 0.7rem;
+    color: var(--primary);
+    font-weight: 500;
+}
+
+.picker-item-badge.not-linked {
+    color: #ef4444;
+}
+
+.picker-item-icon {
+    color: var(--text-muted);
+    flex-shrink: 0;
+}
+
+.picker-item.linked .picker-item-icon {
+    color: var(--primary);
+}
+
+.picker-loading,
+.picker-empty {
+    text-align: center;
+    padding: 2rem;
+    color: var(--text-muted);
+    font-size: 0.9rem;
+}
+
+/* Touch targets */
+.picker-item {
+  min-height: 70px;
+  display: flex;
+  align-items: center;
+}
+.aba-header button,
+.modulo-item button {
+  min-height: 44px;
+  min-width: 44px;
+}

@@ -1,0 +1,133 @@
+/* ==========================================
+   LOGIN MODULE STYLES
+   Mobile First & Progressive Enhancement
+   ========================================== */
+
+.login-page {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: var(--space-4);
+    position: relative;
+    overflow: hidden;
+}
+
+.login-card {
+    background: var(--bg-card);
+    padding: var(--space-4) var(--space-4);
+    border-radius: 1.5rem;
+    border: 1px solid var(--border-color);
+    width: 100%;
+    max-width: 360px;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+    z-index: 10;
+}
+
+/* Glassmorphism for browsers that support it */
+@supports (backdrop-filter: blur(10px)) {
+    .login-card {
+        background: rgba(var(--bg-card), 0.7);
+        backdrop-filter: blur(10px);
+    }
+}
+
+/* Form Styles */
+.form-group {
+    display: flex;
+    flex-direction: column;
+   /* gap: var(--space-2);*/
+    margin-bottom: var(--space-4);
+}
+
+input[type="text"],
+input[type="password"] {
+    width: 100%;
+    padding: 0.75rem 1rem;
+    background: var(--bg-main);
+    border: 1px solid var(--border-color);
+    border-radius: 0.75rem;
+    color: var(--text-main);
+    font-size: 1rem;
+    transition: border-color 0.2s;
+}
+
+input:focus {
+    border-color: var(--primary);
+    outline: none;
+}
+
+.forgot-link {
+    align-self: flex-end;
+    font-size: 0.875rem;
+}
+
+/* Utilities (Mobile First) */
+.text-center { text-align: center; }
+.text-muted { color: var(--text-muted); font-size: 0.875rem;}
+.mb-8 { margin-bottom: 0.5rem; }
+.w-full { width: 100%; }
+.flex { display: flex; }
+.justify-between { justify-content: space-between; }
+.items-center { align-items: center; }
+.gap-2 { gap: 0.5rem; }
+
+/* Desktop Enhancements */
+@media (min-width: 768px) {
+    .login-card {
+        padding: var(--space-8);
+    }
+}
+
+/* Modal — base .modal (overlay, header, close e bottom-sheet vêm do core.css) */
+.modal {
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    padding: var(--space-4);
+    width: 100%;
+    box-shadow: 0 20px 25px -5px rgba(0,0,0,0.2);
+}
+
+.modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.modal-header h2 {
+    font-size: 1.25rem;
+    font-weight: 600;
+}
+
+.modal-close {
+    background: none;
+    border: none;
+    font-size: 1.5rem;
+    cursor: pointer;
+    color: var(--text-muted);
+    padding: 0.25rem;
+    line-height: 1;
+}
+
+.modal-close:hover {
+    color: var(--text-main);
+}
+
+/* Desktop: visual próprio do .modal (mobile é bottom-sheet full-width via core.css) */
+@media (min-width: 768px) {
+    .modal {
+        max-width: 400px;
+        border-radius: 1.5rem;
+    }
+}
+
+/* Animation */
+
+.animate-in {
+    animation: slideUp 0.5s ease-out;
+}
+
+@keyframes slideUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+}

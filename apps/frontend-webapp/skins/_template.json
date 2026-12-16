@@ -1,0 +1,38 @@
+{
+  "name": "Nome da Skin",
+  "colors": {
+    "--skin-primary": "#00c2e0",
+    "--skin-primary-hover": "#00a8c4",
+    "--skin-danger": "#ef4444",
+    "--skin-success": "#10b981",
+    "--skin-warning": "#f59e0b",
+    "--skin-bg-main": "#f8fafc",
+    "--skin-bg-card": "#ffffff",
+    "--skin-text-main": "#1e293b",
+    "--skin-text-muted": "#64748b",
+    "--skin-border-color": "#e2e8f0",
+    "--skin-focus-ring": "rgba(0, 194, 224, 0.35)",
+    "--skin-bg-main-dark": "#0f172a",
+    "--skin-bg-card-dark": "#1e293b",
+    "--skin-text-main-dark": "#f8fafc",
+    "--skin-text-muted-dark": "#94a3b8",
+    "--skin-border-color-dark": "rgba(255, 255, 255, 0.05)"
+  },
+  "fonts": {
+    "heading": "Barlow Condensed",
+    "body": "DM Sans"
+  },
+  "icon_library": "fontawesome",
+  "tokens": {
+    "--skin-radius-sm": "0.25rem",
+    "--skin-radius-md": "0.5rem",
+    "--skin-radius-lg": "0.75rem",
+    "--skin-radius-xl": "1.5rem",
+    "--skin-shadow-card": "0 10px 25px rgba(0,0,0,0.1)",
+    "--skin-shadow-modal": "0 20px 25px -5px rgba(0,0,0,0.2)"
+  },
+  "company_name": "Nome da Empresa",
+  "copyright_text": "© 2026 Nome da Empresa. Todos os direitos reservados.",
+  "logo_url": null,
+  "logo_short_url": null
+}

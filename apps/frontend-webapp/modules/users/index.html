@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GrindX — Usuários</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="../../shared/core.css">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="module-page">
+    <div class="container animate-in">
+        <header class="page-header mb-8">
+            <div>
+                <div class="page-header-container">
+                    <h1>Gerenciamento de Usuários</h1>
+                    <span class="viz-version" id="viz-version" aria-label="Versão do sistema"></span>
+                </div>
+                <p class="text-muted">Controle de acesso e permissões modulares.</p>
+            </div>
+            <div class="actions-group" style="margin-top: var(--space-4);">
+                <button class="btn btn-primary" id="addUserBtn" aria-haspopup="dialog">
+                    <i class="fas fa-plus"></i> <span class="hide-mobile">Novo Usuário</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- Responsive Table Container -->
+        <div class="table-responsive" style="margin-top: 1.5rem;">
+            <table class="w-full">
+                <thead>
+                    <tr>
+                        <th scope="col">Usuário</th>
+                        <th scope="col" class="hide-mobile">E-mail</th>
+                        <th scope="col">Perfil</th>
+                        <th scope="col">Status</th>
+                        <th scope="col">Aprovador</th>
+                        <th scope="col">Ações</th>
+                    </tr>
+                </thead>
+                <tbody id="userTableBody">
+                    <!-- Gerado dinamicamente -->
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Modal de Permissões -->
+    <div class="modal-overlay" id="permissoesModal" role="dialog" aria-modal="true" aria-labelledby="permissoesTitle" style="display: none;">
+        <div class="modal-card">
+            <header class="modal-header flex justify-between">
+                <h3 id="permissoesTitle">Gerenciar Permissões</h3>
+            </header>
+            <div id="permissoesContent" class="modal-content py-4">
+                <!-- Checkboxes gerados via script.js -->
+            </div>
+            <footer class="modal-footer flex justify-end gap-2">
+                <button class="btn" id="btnCancelPermissoes">Cancelar</button>
+                <button class="btn btn-primary" id="btnSavePermissoes">Salvar Permissões</button>
+            </footer>
+        </div>
+    </div>
+
+    <!-- Modal de Usuário -->
+    <div class="modal-overlay" id="userModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle" style="display: none;">
+        <div class="modal-card modal-card-wide">
+            <header class="modal-header flex justify-between">
+                <h3 id="modalTitle">Cadastrar Usuário</h3>
+            </header>
+            <div class="modal-content">
+                <form id="userForm">
+                    <div class="profile-card">
+                        <h2><i class="fas fa-user-circle"></i> Dados do Usuário</h2>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="userUsername">Nome de Usuário</label>
+                                <input type="text" id="userUsername" class="form-control" required minlength="3" maxlength="50">
+                            </div>
+                            <div class="form-group">
+                                <label for="userRole">Perfil</label>
+                                <select id="userRole" class="form-control"></select>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label for="userNomeCompleto">Nome Completo</label>
+                            <input type="text" id="userNomeCompleto" class="form-control" required minlength="2" maxlength="100">
+                        </div>
+                        <div class="form-group">
+                            <label for="userEmail">E-mail</label>
+                            <input type="email" id="userEmail" class="form-control" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="userPassword">Senha</label>
+                            <input type="password" id="userPassword" class="form-control" minlength="6" placeholder="Mínimo 6 caracteres">
+                            <small class="form-hint" id="passwordHint">Preencha apenas se deseja alterar a senha.</small>
+                        </div>
+
+                        <hr class="field-divider">
+
+                        <div class="section-label"><i class="fas fa-briefcase"></i> Dados Profissionais</div>
+                        <div class="form-row form-row-3">
+                            <div class="form-group">
+                                <label for="userCodigo">Código</label>
+                                <input type="text" id="userCodigo" class="form-control">
+                            </div>
+                            <div class="form-group">
+                                <label for="userCbo">C.B.O</label>
+                                <div class="input-with-btn">
+                                    <input type="text" id="userCbo" class="form-control">
+                                    <button type="button" class="btn btn-sm btn-outline search-btn" id="searchUserCboBtn" title="Buscar CBO"><i class="fas fa-search"></i></button>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label for="userSalario">Salário Base</label>
+                                <input type="text" id="userSalario" class="form-control" inputmode="decimal">
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label for="userDepartamento">Departamento</label>
+                            <input type="text" id="userDepartamento" class="form-control">
+                        </div>
+                        <div class="form-row form-row-cargo-class">
+                            <div class="form-group form-group-cargo">
+                                <label for="userCargo">Cargo</label>
+                                <input type="text" id="userCargo" class="form-control" readonly>
+                            </div>
+                            <div class="form-group form-group-class">
+                                <label for="userClassificacao">Classificação</label>
+                                <select id="userClassificacao" class="form-control">
+                                    <option value="">Selecione...</option>
+                                    <option value="Junior">Junior</option>
+                                    <option value="Pleno">Pleno</option>
+                                    <option value="Senior">Senior</option>
+                                    <option value="I">I</option>
+                                    <option value="II">II</option>
+                                    <option value="III">III</option>
+                                    <option value="IV">IV</option>
+                                    <option value="V">V</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <hr class="field-divider">
+
+                        <div class="section-label"><i class="fas fa-id-card"></i> Documentos</div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="userCpf">CPF</label>
+                                <input type="text" id="userCpf" class="form-control" maxlength="14" inputmode="numeric">
+                            </div>
+                            <div class="form-group">
+                                <label for="userRg">RG</label>
+                                <input type="text" id="userRg" class="form-control" maxlength="12" inputmode="numeric">
+                            </div>
+                        </div>
+
+                        <hr class="field-divider">
+
+                        <div class="section-label"><i class="fas fa-map-marker-alt"></i> Endereço</div>
+                        <div class="form-row form-row-addr">
+                            <div class="form-group form-group-grow">
+                                <label for="userEndereco">Endereço</label>
+                                <input type="text" id="userEndereco" class="form-control" readonly>
+                            </div>
+                            <div class="form-group form-group-sm">
+                                <label for="userNumero">Nº</label>
+                                <input type="text" id="userNumero" class="form-control" maxlength="6">
+                            </div>
+                            <div class="form-group form-group-cep">
+                                <label for="userCep">CEP</label>
+                                <div class="input-with-btn">
+                                    <input type="text" id="userCep" class="form-control" maxlength="9" inputmode="numeric">
+                                    <button type="button" class="btn btn-sm btn-outline search-btn" id="searchUserCepBtn" title="Buscar CEP"><i class="fas fa-search"></i></button>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="form-row form-row-addr">
+                            <div class="form-group form-group-bairro">
+                                <label for="userBairro">Bairro</label>
+                                <input type="text" id="userBairro" class="form-control" readonly>
+                            </div>
+                            <div class="form-group form-group-cidade">
+                                <label for="userCidade">Cidade</label>
+                                <input type="text" id="userCidade" class="form-control" readonly>
+                            </div>
+                            <div class="form-group form-group-uf">
+                                <label for="userUf">UF</label>
+                                <input type="text" id="userUf" class="form-control" maxlength="2" readonly>
+                            </div>
+                        </div>
+
+                        <hr class="field-divider">
+
+                        <div class="section-label"><i class="fas fa-phone"></i> Contato</div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="userTelefone">Telefone</label>
+                                <input type="text" id="userTelefone" class="form-control" maxlength="14" inputmode="numeric">
+                            </div>
+                            <div class="form-group">
+                                <label for="userCelular">Celular</label>
+                                <input type="text" id="userCelular" class="form-control" maxlength="15" inputmode="numeric">
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <footer class="modal-footer flex justify-end gap-2">
+                <button class="btn" id="btnCancel">Cancelar</button>
+                <button class="btn btn-primary" id="btnSave">Salvar</button>
+            </footer>
+        </div>
+    </div>
+
+    <script src="../../shared/config.js"></script>
+    <script src="../../shared/app.js"></script>
+    <script src="../../shared/inactivity.js"></script>
+    <script src="../../shared/constants.js"></script>
+    <script src="../../shared/apiService.js"></script>
+    <script src="../../shared/baseController.js"></script>
+    <script src="../../shared/validation.js"></script>
+    <script src="../../shared/components/FormField.js"></script>
+    <script src="../../shared/components/ReusableModal.js"></script>
+    <script src="../../shared/components/LoadingSpinner.js"></script>
+    <script src="../../shared/components/DataTable.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>
