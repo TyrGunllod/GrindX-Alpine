@@ -1,6 +1,10 @@
 /**
  * ADMIN SKINS MODULE - GrindX v2
  * Gestão de skins/temas com modo avançado, templates, e preview expandido.
+ *
+ * Padrão Alpine CSP: this.form é a fonte única do formulário (x-model de path
+ * aninhado — picker e input de texto compartilham o mesmo prop). Previews de
+ * seção e uploads ficam imperativos: estilizam/ler nós estáticos, não criam DOM.
  */
 
 class AdminSkinsController extends window.grindx.controllers.BaseController {
@@ -14,75 +18,78 @@ class AdminSkinsController extends window.grindx.controllers.BaseController {
         this.advancedMode = false;
         this.customFonts = [];
         this.iconFont = null;
+        this.iconFontName = '';
         this._currentSnapshot = null;
         this._originalSnapshot = null;
         this.apiBase = window.grindx.config.API_BASE_URL;
 
-        this.init();
+        this.modalOpen = false;
+        this.templateOpen = false;
+        this.modalTitle = 'Nova Skin';
+        this.saving = false;
+
+        this.form = this._defaultForm();
+    }
+
+    _defaultForm() {
+        return {
+            name: '',
+            company_name: '',
+            layout_mode: 'topbar',
+            colorPrimary: '#00c2e0',
+            colorDanger: '#ef4444',
+            colorSuccess: '#10b981',
+            colorWarning: '#f59e0b',
+            colorBgMain: '#f8fafc',
+            colorBgCard: '#ffffff',
+            colorPrimaryHover: '#00a8c4',
+            colorTextMain: '#1e293b',
+            colorTextMuted: '#64748b',
+            colorBorderColor: '#e2e8f0',
+            colorFocusRing: 'rgba(0, 194, 224, 0.35)',
+            colorBgMainDark: '#0f172a',
+            colorBgCardDark: '#1e293b',
+            colorTextMainDark: '#f8fafc',
+            colorTextMutedDark: '#94a3b8',
+            colorBorderColorDark: 'rgba(255, 255, 255, 0.05)',
+            fontHeading: 'Barlow Condensed',
+            fontBody: 'DM Sans',
+            fontModule: 'DM Sans',
+            radiusSm: '0.25rem',
+            radiusMd: '0.5rem',
+            radiusLg: '0.75rem',
+            radiusXl: '1.5rem',
+            shadowCard: '0 10px 25px rgba(0,0,0,0.1)',
+            shadowModal: '0 20px 25px -5px rgba(0,0,0,0.2)',
+        };
     }
 
     async init() {
         if (!this.requireAuth('../../index.html')) return;
         this.setBadgeVersao();
-        this.setupEvents();
+        this.setupUploads();
         await this.loadSkins();
         await this.loadTemplates();
     }
 
-    setupEvents() {
-        // Header buttons
-        document.getElementById('btnUseTemplate')?.addEventListener('click', () => this.openTemplatePicker());
-        document.getElementById('btnImportSkin')?.addEventListener('click', () => this.importSkin());
+    // Getters — lógica de template fica no controller (build CSP)
+    get copyrightText() {
+        if (!this.form.company_name) return '';
+        const year = new Date().getFullYear();
+        return `© ${year} ${this.form.company_name}. Todos os direitos reservados.`;
+    }
 
-        // Modals
-        document.getElementById('btnCloseModal')?.addEventListener('click', () => this.closeModal());
-        document.getElementById('btnCloseTemplateModal')?.addEventListener('click', () => this.closeTemplatePicker());
-        document.getElementById('btnCancelTemplate')?.addEventListener('click', () => this.closeTemplatePicker());
+    get skinsVazios() {
+        return this.skins.length === 0;
+    }
 
-        // Save/Reset/Preview
-        document.getElementById('btnSaveSkin')?.addEventListener('click', (e) => {
-            e.preventDefault();
-            this.saveSkin();
-        });
-        document.getElementById('btnResetSkin')?.addEventListener('click', () => {
-            this.resetPreview();
-            this._updateResetButton();
-        });
-        document.getElementById('btnAutoDarkMode')?.addEventListener('click', () => this.generateDarkMode());
+    get resetVisible() {
+        const snap = this._originalSnapshot || this._currentSnapshot;
+        return Boolean(snap && this._hasFormChanges());
+    }
 
-        // Advanced mode toggle
-        document.getElementById('advancedModeToggle')?.addEventListener('change', (e) => {
-            this.advancedMode = e.target.checked;
-            this.toggleAdvancedMode();
-        });
-
-        // Color pickers + text inputs sync
-        this.setupColorSync('colorPrimary', 'colorPrimaryText');
-        this.setupColorSync('colorDanger', 'colorDangerText');
-        this.setupColorSync('colorSuccess', 'colorSuccessText');
-        this.setupColorSync('colorWarning', 'colorWarningText');
-        this.setupColorSync('colorBgMain', 'colorBgMainText');
-        this.setupColorSync('colorBgCard', 'colorBgCardText');
-        this.setupColorSync('colorPrimaryHover', 'colorPrimaryHoverText');
-        this.setupColorSync('colorTextMain', 'colorTextMainText');
-        this.setupColorSync('colorTextMuted', 'colorTextMutedText');
-        this.setupColorSync('colorBorderColor', 'colorBorderColorText');
-        this.setupColorSync('colorFocusRing', 'colorFocusRingText');
-        this.setupColorSync('colorBgMainDark', 'colorBgMainDarkText');
-        this.setupColorSync('colorBgCardDark', 'colorBgCardDarkText');
-        this.setupColorSync('colorTextMainDark', 'colorTextMainDarkText');
-        this.setupColorSync('colorTextMutedDark', 'colorTextMutedDarkText');
-        this.setupColorSync('colorBorderColorDark', 'colorBorderColorDarkText');
-
-        // Font select live update
-        ['fontHeading', 'fontBody', 'fontModule'].forEach(id => {
-            const el = document.getElementById(id);
-            if (el) {
-                el.addEventListener('change', () => this.previewSkin());
-            }
-        });
-
-        // Font import via ZIP
+    setupUploads() {
+        // Uploads e backdrop ficam imperativos: nós estáticos, sem estado reativo.
         const fontUploadArea = document.getElementById('fontUploadArea');
         const fontFileInput = document.getElementById('customFontFile');
         if (fontUploadArea && fontFileInput) {
@@ -90,31 +97,13 @@ class AdminSkinsController extends window.grindx.controllers.BaseController {
             fontFileInput.addEventListener('change', (e) => this.processFontZip(e));
         }
 
-        // Icon font upload
         const iconUploadArea = document.getElementById('iconUploadArea');
         const iconFileInput = document.getElementById('iconFontFile');
         if (iconUploadArea && iconFileInput) {
             iconUploadArea.addEventListener('click', () => iconFileInput.click());
             iconFileInput.addEventListener('change', (e) => this.processIconFont(e));
         }
-        document.getElementById('btnRemoveIconFont')?.addEventListener('click', () => this.removeIconFont());
 
-        // Auto-generate copyright from company name
-            const companyNameInput = document.getElementById('companyName');
-        const copyrightInput = document.getElementById('copyrightText');
-        if (companyNameInput && copyrightInput) {
-            companyNameInput.addEventListener('input', (e) => {
-                const name = e.target.value.trim();
-                if (name) {
-                    const year = new Date().getFullYear();
-                    copyrightInput.value = `© ${year} ${name}. Todos os direitos reservados.`;
-                } else {
-                    copyrightInput.value = '';
-                }
-            });
-        }
-
-        // Logo upload
         const logoFile = document.getElementById('logoFile');
         const uploadArea = document.querySelector('.upload-area');
         if (logoFile && uploadArea) {
@@ -127,152 +116,9 @@ class AdminSkinsController extends window.grindx.controllers.BaseController {
         });
     }
 
-    setupColorSync(colorId, textId) {
-        const colorPicker = document.getElementById(colorId);
-        const textInput = document.getElementById(textId);
-
-        if (colorPicker && textInput) {
-            colorPicker.addEventListener('input', (e) => {
-                textInput.value = e.target.value;
-                this.previewSkin();
-            });
-
-            textInput.addEventListener('input', (e) => {
-                const value = e.target.value;
-                if (this.isValidHex(value)) {
-                    colorPicker.value = value;
-                    colorPicker.disabled = false;
-                } else {
-                    colorPicker.disabled = true;
-                }
-                this.previewSkin();
-            });
-        }
-    }
-
-    _updateSectionPreviews() {
-        const g = (id) => document.getElementById(id);
-
-        // Basic Colors preview
-        const basicInner = g('previewBasic')?.querySelector('.section-preview-inner');
-        if (basicInner) {
-            const bgMain = g('colorBgMainText')?.value || '#f8fafc';
-            const bgCard = g('colorBgCardText')?.value || '#ffffff';
-            const primary = g('colorPrimaryText')?.value || '#00c2e0';
-            const success = g('colorSuccessText')?.value || '#10b981';
-            const danger = g('colorDangerText')?.value || '#ef4444';
-            const warning = g('colorWarningText')?.value || '#f59e0b';
-            basicInner.style.background = bgMain;
-            basicInner.style.color = g('colorTextMainText')?.value || '#1e293b';
-            if (g('pbBtn')) { g('pbBtn').style.background = primary; g('pbBtn').style.color = '#fff'; }
-            if (g('pbSuccess')) { g('pbSuccess').style.background = success; g('pbSuccess').style.color = '#fff'; }
-            if (g('pbDanger')) { g('pbDanger').style.background = danger; g('pbDanger').style.color = '#fff'; }
-            if (g('pbWarning')) { g('pbWarning').style.background = warning; g('pbWarning').style.color = '#fff'; }
-            if (g('pbCard')) {
-                g('pbCard').style.background = bgCard;
-                g('pbCard').style.borderColor = g('colorBorderColorText')?.value || '#e2e8f0';
-                g('pbCard').style.color = g('colorTextMainText')?.value || '#1e293b';
-            }
-        }
-
-        // Advanced Colors preview
-        const advInner = g('previewAdvanced')?.querySelector('.section-preview-inner');
-        if (advInner) {
-            advInner.style.background = g('colorBgMainText')?.value || '#f8fafc';
-            const primaryHover = g('colorPrimaryHoverText')?.value || '#00a8c4';
-            const textMain = g('colorTextMainText')?.value || '#1e293b';
-            const textMuted = g('colorTextMutedText')?.value || '#64748b';
-            const borderColor = g('colorBorderColorText')?.value || '#e2e8f0';
-            const focusRing = g('colorFocusRingText')?.value || 'rgba(0,194,224,0.35)';
-            if (g('paBtn')) { g('paBtn').style.background = primaryHover; g('paBtn').style.color = '#fff'; }
-            if (g('paTextMain')) g('paTextMain').style.color = textMain;
-            if (g('paTextMuted')) g('paTextMuted').style.color = textMuted;
-            if (g('paBorder')) {
-                g('paBorder').style.borderColor = borderColor;
-                g('paBorder').style.background = g('colorBgCardText')?.value || '#ffffff';
-                g('paBorder').style.color = textMain;
-            }
-            if (g('paFocus')) {
-                g('paFocus').style.borderColor = borderColor;
-                g('paFocus').style.boxShadow = `0 0 0 2px ${focusRing}`;
-                g('paFocus').style.background = g('colorBgCardText')?.value || '#ffffff';
-                g('paFocus').style.color = textMain;
-            }
-        }
-
-        // Dark Mode preview
-        const darkInner = g('previewDark')?.querySelector('.section-preview-inner');
-        if (darkInner) {
-            const bgMainDark = g('colorBgMainDarkText')?.value || '#0f172a';
-            const bgCardDark = g('colorBgCardDarkText')?.value || '#1e293b';
-            const textMainDark = g('colorTextMainDarkText')?.value || '#f8fafc';
-            const textMutedDark = g('colorTextMutedDarkText')?.value || '#94a3b8';
-            const borderColorDark = g('colorBorderColorDarkText')?.value || 'rgba(255,255,255,0.05)';
-            darkInner.style.background = bgMainDark;
-            darkInner.style.color = textMainDark;
-            if (g('pdBtn')) { g('pdBtn').style.background = textMainDark; g('pdBtn').style.color = bgMainDark; }
-            if (g('pdSuccess')) { g('pdSuccess').style.background = textMainDark; g('pdSuccess').style.color = bgMainDark; }
-            if (g('pdDanger')) { g('pdDanger').style.background = textMutedDark; g('pdDanger').style.color = bgMainDark; }
-            if (g('pdCard')) {
-                g('pdCard').style.background = bgCardDark;
-                g('pdCard').style.borderColor = borderColorDark;
-                g('pdCard').style.color = textMainDark;
-            }
-        }
-
-        // Fonts preview
-        if (g('pfHeading')) g('pfHeading').style.fontFamily = g('fontHeading')?.value || 'Barlow Condensed';
-        if (g('pfBody')) g('pfBody').style.fontFamily = g('fontBody')?.value || 'DM Sans';
-        if (g('pfModule')) g('pfModule').style.fontFamily = g('fontModule')?.value || 'DM Sans';
-
-        // Tokens Extras preview
-        if (g('previewTokens')) {
-            const bgCard = g('colorBgCardText')?.value || '#ffffff';
-            const borderColor = g('colorBorderColorText')?.value || '#e2e8f0';
-            const textMain = g('colorTextMainText')?.value || '#1e293b';
-            const radiusSm = g('radiusSm')?.value || '0.25rem';
-            const radiusMd = g('radiusMd')?.value || '0.5rem';
-            const radiusLg = g('radiusLg')?.value || '0.75rem';
-            const radiusXl = g('radiusXl')?.value || '1.5rem';
-            const shadowCard = g('shadowCard')?.value || '0 10px 25px rgba(0,0,0,0.1)';
-            const shadowModal = g('shadowModal')?.value || '0 20px 25px -5px rgba(0,0,0,0.2)';
-            if (g('ptRadiusSm')) {
-                g('ptRadiusSm').style.borderRadius = radiusSm;
-                g('ptRadiusSm').style.background = bgCard;
-                g('ptRadiusSm').style.borderColor = borderColor;
-                g('ptRadiusSm').style.color = textMain;
-            }
-            if (g('ptRadiusMd')) {
-                g('ptRadiusMd').style.borderRadius = radiusMd;
-                g('ptRadiusMd').style.background = bgCard;
-                g('ptRadiusMd').style.borderColor = borderColor;
-                g('ptRadiusMd').style.color = textMain;
-            }
-            if (g('ptRadiusLg')) {
-                g('ptRadiusLg').style.borderRadius = radiusLg;
-                g('ptRadiusLg').style.background = bgCard;
-                g('ptRadiusLg').style.borderColor = borderColor;
-                g('ptRadiusLg').style.color = textMain;
-            }
-            if (g('ptRadiusXl')) {
-                g('ptRadiusXl').style.borderRadius = radiusXl;
-                g('ptRadiusXl').style.background = bgCard;
-                g('ptRadiusXl').style.borderColor = borderColor;
-                g('ptRadiusXl').style.color = textMain;
-            }
-            if (g('ptShadowCard')) {
-                g('ptShadowCard').style.boxShadow = shadowCard;
-                g('ptShadowCard').style.background = bgCard;
-                g('ptShadowCard').style.borderColor = borderColor;
-                g('ptShadowCard').style.color = textMain;
-            }
-            if (g('ptShadowModal')) {
-                g('ptShadowModal').style.boxShadow = shadowModal;
-                g('ptShadowModal').style.background = bgCard;
-                g('ptShadowModal').style.borderColor = borderColor;
-                g('ptShadowModal').style.color = textMain;
-            }
-        }
+    previewColor(obj, key, fallback) {
+        const colors = obj || {};
+        return colors[key] || fallback;
     }
 
     isValidHex(hex) {
@@ -285,98 +131,14 @@ class AdminSkinsController extends window.grindx.controllers.BaseController {
         } catch (e) {
             console.error('Erro ao carregar skins:', e);
         }
-        this.renderSkins();
     }
 
     async loadTemplates() {
         try {
             this.templates = await window.grindx.api.get('/themes/templates');
-            this.renderTemplates();
         } catch (e) {
             console.error('Erro ao carregar templates:', e);
         }
-    }
-
-    renderSkins() {
-        const grid = document.getElementById('skinsGrid');
-        if (!grid) return;
-
-        if (this.skins.length === 0) {
-            grid.innerHTML = '<div class="text-center text-muted" style="padding: 2rem;">Nenhuma skin encontrada. Verifique o console (F12) para erros de API.</div>';
-            return;
-        }
-
-        const cards = this.skins.map(skin => {
-            const colors = skin.colors || {};
-            const primary = colors['--skin-primary'] || '#00c2e0';
-            const danger = colors['--skin-danger'] || '#ef4444';
-            const success = colors['--skin-success'] || '#10b981';
-            const bgMain = colors['--skin-bg-main'] || '#f8fafc';
-
-            return `
-                <div class="skin-card" data-id="${skin.id}">
-                    <div class="skin-card-header">
-                        <span class="skin-card-name">${window.grindx.escapeHtml(skin.name)}</span>
-                        ${skin.is_active ? '<span class="skin-card-badge">Ativa</span>' : ''}
-                    </div>
-                    <div class="skin-card-preview">
-                        <span style="background: ${primary}"></span>
-                        <span style="background: ${danger}"></span>
-                        <span style="background: ${success}"></span>
-                        <span style="background: ${bgMain}; border: 1px solid #e2e8f0"></span>
-                    </div>
-                    <div class="skin-card-actions">
-                        ${skin.is_active
-                            ? '<button class="btn" disabled>Ativa</button>'
-                            : `<button class="btn btn-primary" onclick="window.adminSkins.activateSkin(${skin.id})">Ativar</button>`
-                        }
-                        <button class="btn" onclick="window.adminSkins.editSkin(${skin.id})">Editar</button>
-                        <button class="btn btn-danger" onclick="window.adminSkins.deleteSkin(${skin.id})">Excluir</button>
-                    </div>
-                </div>
-            `;
-        }).join('');
-
-        grid.innerHTML = cards;
-    }
-
-    renderTemplates() {
-        const grid = document.getElementById('templateGrid');
-        if (!grid) return;
-
-        const cards = this.templates.map(template => {
-            const preview = template.preview || {};
-            const primary = preview['--skin-primary'] || '#00c2e0';
-            const bg = preview['--skin-bg-main'] || '#f8fafc';
-            const text = preview['--skin-text-main'] || '#1e293b';
-            const danger = preview['--skin-danger'] || '#ef4444';
-
-            return `
-                <div class="template-card" data-slug="${window.grindx.escapeHtml(template.slug)}">
-                    <div class="template-card-name">${window.grindx.escapeHtml(template.name)}</div>
-                    <div class="template-card-preview">
-                        <span style="background: ${primary}"></span>
-                        <span style="background: ${bg}"></span>
-                        <span style="background: ${text}"></span>
-                        <span style="background: ${danger}"></span>
-                    </div>
-                </div>
-            `;
-        }).join('');
-
-        grid.innerHTML = cards;
-
-        // Clique por delegation: slug nunca vira código inline (XSS no onclick)
-        grid.querySelectorAll('.template-card').forEach(card => {
-            card.addEventListener('click', () => this.selectTemplate(card.dataset.slug));
-        });
-    }
-
-    openNewSkinModal() {
-        this.editingSkinId = null;
-        document.getElementById('modalTitle').textContent = 'Nova Skin';
-        this.resetForm();
-        this.openModal();
     }
 
     async importSkin() {
@@ -428,65 +190,52 @@ class AdminSkinsController extends window.grindx.controllers.BaseController {
         this.editingSkinId = id;
         this.currentLogoUrl = skin.logo_url || null;
         this.pendingLogoFile = null;
-        document.getElementById('modalTitle').textContent = `Editar: ${skin.name}`;
-
-        document.getElementById('skinName').value = skin.name || '';
-        document.getElementById('companyName').value = skin.company_name || '';
-        document.getElementById('copyrightText').value = skin.copyright_text || '';
-        const logoPreview = document.getElementById('logoPreview');
-        if (logoPreview) {
-            if (skin.logo_url) {
-                this._setPreviewImage(logoPreview, skin.logo_url);
-            } else {
-                this._resetPreviewDefault(logoPreview);
-            }
-        }
+        this.modalTitle = `Editar: ${skin.name}`;
 
         const colors = skin.colors || {};
-        this.setColor('colorPrimary', 'colorPrimaryText', colors['--skin-primary'] || '#00c2e0');
-        this.setColor('colorDanger', 'colorDangerText', colors['--skin-danger'] || '#ef4444');
-        this.setColor('colorSuccess', 'colorSuccessText', colors['--skin-success'] || '#10b981');
-        this.setColor('colorWarning', 'colorWarningText', colors['--skin-warning'] || '#f59e0b');
-        this.setColor('colorBgMain', 'colorBgMainText', colors['--skin-bg-main'] || '#f8fafc');
-        this.setColor('colorBgCard', 'colorBgCardText', colors['--skin-bg-card'] || '#ffffff');
-        this.setColor('colorPrimaryHover', 'colorPrimaryHoverText', colors['--skin-primary-hover'] || '#00a8c4');
-        this.setColor('colorTextMain', 'colorTextMainText', colors['--skin-text-main'] || '#1e293b');
-        this.setColor('colorTextMuted', 'colorTextMutedText', colors['--skin-text-muted'] || '#64748b');
-        this.setColor('colorBorderColor', 'colorBorderColorText', colors['--skin-border-color'] || '#e2e8f0');
-        this.setColor('colorFocusRing', 'colorFocusRingText', colors['--skin-focus-ring'] || 'rgba(0, 194, 224, 0.35)');
-        this.setColor('colorBgMainDark', 'colorBgMainDarkText', colors['--skin-bg-main-dark'] || '#0f172a');
-        this.setColor('colorBgCardDark', 'colorBgCardDarkText', colors['--skin-bg-card-dark'] || '#1e293b');
-        this.setColor('colorTextMainDark', 'colorTextMainDarkText', colors['--skin-text-main-dark'] || '#f8fafc');
-        this.setColor('colorTextMutedDark', 'colorTextMutedDarkText', colors['--skin-text-muted-dark'] || '#94a3b8');
-        this.setColor('colorBorderColorDark', 'colorBorderColorDarkText', colors['--skin-border-color-dark'] || 'rgba(255, 255, 255, 0.05)');
-
         const fonts = skin.fonts || {};
-        document.getElementById('fontHeading').value = fonts.heading || 'Barlow Condensed';
-        document.getElementById('fontBody').value = fonts.body || 'DM Sans';
-        document.getElementById('fontModule').value = fonts.nav || 'DM Sans';
+        const tokens = skin.tokens || {};
+        this.form = {
+            ...this._defaultForm(),
+            name: skin.name || '',
+            company_name: skin.company_name || '',
+            colorPrimary: colors['--skin-primary'] || '#00c2e0',
+            colorDanger: colors['--skin-danger'] || '#ef4444',
+            colorSuccess: colors['--skin-success'] || '#10b981',
+            colorWarning: colors['--skin-warning'] || '#f59e0b',
+            colorBgMain: colors['--skin-bg-main'] || '#f8fafc',
+            colorBgCard: colors['--skin-bg-card'] || '#ffffff',
+            colorPrimaryHover: colors['--skin-primary-hover'] || '#00a8c4',
+            colorTextMain: colors['--skin-text-main'] || '#1e293b',
+            colorTextMuted: colors['--skin-text-muted'] || '#64748b',
+            colorBorderColor: colors['--skin-border-color'] || '#e2e8f0',
+            colorFocusRing: colors['--skin-focus-ring'] || 'rgba(0, 194, 224, 0.35)',
+            colorBgMainDark: colors['--skin-bg-main-dark'] || '#0f172a',
+            colorBgCardDark: colors['--skin-bg-card-dark'] || '#1e293b',
+            colorTextMainDark: colors['--skin-text-main-dark'] || '#f8fafc',
+            colorTextMutedDark: colors['--skin-text-muted-dark'] || '#94a3b8',
+            colorBorderColorDark: colors['--skin-border-color-dark'] || 'rgba(255, 255, 255, 0.05)',
+            fontHeading: fonts.heading || 'Barlow Condensed',
+            fontBody: fonts.body || 'DM Sans',
+            fontModule: fonts.nav || 'DM Sans',
+            radiusSm: tokens['--skin-radius-sm'] || '0.25rem',
+            radiusMd: tokens['--skin-radius-md'] || '0.5rem',
+            radiusLg: tokens['--skin-radius-lg'] || '0.75rem',
+            radiusXl: tokens['--skin-radius-xl'] || '1.5rem',
+            shadowCard: tokens['--skin-shadow-card'] || '0 10px 25px rgba(0,0,0,0.1)',
+            shadowModal: tokens['--skin-shadow-modal'] || '0 20px 25px -5px rgba(0,0,0,0.2)',
+        };
+
         this.customFonts = (fonts.custom || []).map(f => ({ name: f.name, data: f.data, format: f.format }));
         this._populateFontDropdowns();
 
         const icons = fonts.icons || {};
         this.iconFont = icons.url ? { name: icons.name, url: icons.url, format: icons.format } : null;
-        document.getElementById('iconFontName').value = icons.name || '';
-        if (this.iconFont) {
-            document.getElementById('btnRemoveIconFont').style.display = '';
-            document.getElementById('iconUploadPreview').innerHTML = `<i class="fas fa-check-circle" style="color:var(--skin-success, #22c55e)"></i> <span>${icons.name || 'Fonte carregada'}</span>`;
-        }
-
-        const tokens = skin.tokens || {};
-        document.getElementById('radiusMd').value = tokens['--skin-radius-md'] || '0.5rem';
-        document.getElementById('radiusLg').value = tokens['--skin-radius-lg'] || '0.75rem';
-        document.getElementById('radiusSm').value = tokens['--skin-radius-sm'] || '0.25rem';
-        document.getElementById('radiusXl').value = tokens['--skin-radius-xl'] || '1.5rem';
-        document.getElementById('shadowCard').value = tokens['--skin-shadow-card'] || '0 10px 25px rgba(0,0,0,0.1)';
-        document.getElementById('shadowModal').value = tokens['--skin-shadow-modal'] || '0 20px 25px -5px rgba(0,0,0,0.2)';
+        this.iconFontName = icons.name || '';
 
         this._currentSnapshot = { ...skin, customFonts: [...this.customFonts] };
         await this._loadOriginalSnapshot(id);
         this.previewSkin();
-        this._updateResetButton();
         this.openModal();
     }
 
@@ -522,27 +271,13 @@ class AdminSkinsController extends window.grindx.controllers.BaseController {
         this._originalSnapshot = this._currentSnapshot ? { ...this._currentSnapshot } : null;
     }
 
-    setColor(colorId, textId, value) {
-        const colorPicker = document.getElementById(colorId);
-        const textInput = document.getElementById(textId);
-        if (colorPicker && textInput) {
-            textInput.value = value;
-            if (this.isValidHex(value)) {
-                colorPicker.value = value;
-                colorPicker.disabled = false;
-            } else {
-                colorPicker.disabled = true;
-            }
-        }
-    }
-
     _populateFontDropdowns() {
         const customNames = this.customFonts.map(f => f.name);
         ['fontHeading', 'fontBody', 'fontModule'].forEach(id => {
             const sel = document.getElementById(id);
             if (!sel) return;
             const builtIn = sel.querySelectorAll('option:not(.custom-font-option)');
-            const currentValue = sel.value;
+            const currentValue = this.form[id === 'fontHeading' ? 'fontHeading' : id === 'fontBody' ? 'fontBody' : 'fontModule'];
             sel.innerHTML = '';
             builtIn.forEach(opt => sel.appendChild(opt.cloneNode(true)));
             customNames.forEach(name => {
@@ -657,7 +392,7 @@ class AdminSkinsController extends window.grindx.controllers.BaseController {
             return;
         }
 
-        const name = document.getElementById('iconFontName').value.trim() || file.name.replace(/\.[^.]+$/, '');
+        const name = this.iconFontName.trim() || file.name.replace(/\.[^.]+$/, '');
         const statusEl = document.getElementById('iconImportStatus');
         const preview = document.getElementById('iconUploadPreview');
 
@@ -677,7 +412,6 @@ class AdminSkinsController extends window.grindx.controllers.BaseController {
             statusEl.textContent = `Fonte de icones "${name}" importada com sucesso.`;
             statusEl.className = 'font-import-status success';
             preview.innerHTML = `<i class="fas fa-check-circle" style="color:var(--skin-success, #22c55e)"></i> <span>${name}</span>`;
-            document.getElementById('btnRemoveIconFont').style.display = '';
             this.previewSkin();
         } catch (err) {
             statusEl.textContent = err.message;
@@ -687,65 +421,64 @@ class AdminSkinsController extends window.grindx.controllers.BaseController {
 
     removeIconFont() {
         this.iconFont = null;
-        document.getElementById('iconFontName').value = '';
+        this.iconFontName = '';
         document.getElementById('iconFontFile').value = '';
         document.getElementById('iconImportStatus').textContent = '';
         document.getElementById('iconImportStatus').className = 'font-import-status';
         document.getElementById('iconUploadPreview').innerHTML = '<i class="fas fa-icons"></i> <span>Clique para selecionar um arquivo de fonte</span>';
-        document.getElementById('btnRemoveIconFont').style.display = 'none';
         this.previewSkin();
     }
 
     async saveSkin() {
-        const name = document.getElementById('skinName').value.trim();
+        const name = this.form.name.trim();
         if (!name) {
             alert('Nome da skin é obrigatório');
             return;
         }
 
+        const f = this.form;
         const data = {
             name,
-            company_name: document.getElementById('companyName').value || null,
-            copyright_text: document.getElementById('copyrightText').value || null,
+            company_name: f.company_name || null,
+            copyright_text: this.copyrightText || null,
             logo_url: this.currentLogoUrl,
             colors: {
-                '--skin-primary': document.getElementById('colorPrimaryText').value,
-                '--skin-danger': document.getElementById('colorDangerText').value,
-                '--skin-success': document.getElementById('colorSuccessText').value,
-                '--skin-warning': document.getElementById('colorWarningText').value,
-                '--skin-bg-main': document.getElementById('colorBgMainText').value,
-                '--skin-bg-card': document.getElementById('colorBgCardText').value,
-                '--skin-primary-hover': document.getElementById('colorPrimaryHoverText').value,
-                '--skin-text-main': document.getElementById('colorTextMainText').value,
-                '--skin-text-muted': document.getElementById('colorTextMutedText').value,
-                '--skin-border-color': document.getElementById('colorBorderColorText').value,
-                '--skin-focus-ring': document.getElementById('colorFocusRingText').value,
-                '--skin-bg-main-dark': document.getElementById('colorBgMainDarkText').value,
-                '--skin-bg-card-dark': document.getElementById('colorBgCardDarkText').value,
-                '--skin-text-main-dark': document.getElementById('colorTextMainDarkText').value,
-                '--skin-text-muted-dark': document.getElementById('colorTextMutedDarkText').value,
-                '--skin-border-color-dark': document.getElementById('colorBorderColorDarkText').value,
+                '--skin-primary': f.colorPrimary,
+                '--skin-danger': f.colorDanger,
+                '--skin-success': f.colorSuccess,
+                '--skin-warning': f.colorWarning,
+                '--skin-bg-main': f.colorBgMain,
+                '--skin-bg-card': f.colorBgCard,
+                '--skin-primary-hover': f.colorPrimaryHover,
+                '--skin-text-main': f.colorTextMain,
+                '--skin-text-muted': f.colorTextMuted,
+                '--skin-border-color': f.colorBorderColor,
+                '--skin-focus-ring': f.colorFocusRing,
+                '--skin-bg-main-dark': f.colorBgMainDark,
+                '--skin-bg-card-dark': f.colorBgCardDark,
+                '--skin-text-main-dark': f.colorTextMainDark,
+                '--skin-text-muted-dark': f.colorTextMutedDark,
+                '--skin-border-color-dark': f.colorBorderColorDark,
             },
             fonts: {
-                heading: document.getElementById('fontHeading').value,
-                body: document.getElementById('fontBody').value,
-                nav: document.getElementById('fontModule').value,
+                heading: f.fontHeading,
+                body: f.fontBody,
+                nav: f.fontModule,
                 custom: this.customFonts,
                 icons: this.iconFont || null,
             },
             icon_library: 'fontawesome',
             tokens: {
-                '--skin-radius-sm': document.getElementById('radiusSm').value,
-                '--skin-radius-md': document.getElementById('radiusMd').value,
-                '--skin-radius-lg': document.getElementById('radiusLg').value,
-                '--skin-radius-xl': document.getElementById('radiusXl').value,
-                '--skin-shadow-card': document.getElementById('shadowCard').value,
-                '--skin-shadow-modal': document.getElementById('shadowModal').value,
+                '--skin-radius-sm': f.radiusSm,
+                '--skin-radius-md': f.radiusMd,
+                '--skin-radius-lg': f.radiusLg,
+                '--skin-radius-xl': f.radiusXl,
+                '--skin-shadow-card': f.shadowCard,
+                '--skin-shadow-modal': f.shadowModal,
             },
         };
 
-        const btnSaveSkin = document.getElementById('btnSaveSkin');
-        if (btnSaveSkin) btnSaveSkin.disabled = true;
+        this.saving = true;
 
         try {
             const savedSkin = this.editingSkinId
@@ -782,7 +515,7 @@ class AdminSkinsController extends window.grindx.controllers.BaseController {
             console.error('Erro ao salvar skin:', e);
             this.toastError(e);
         } finally {
-            if (btnSaveSkin) btnSaveSkin.disabled = false;
+            this.saving = false;
         }
     }
 
@@ -829,29 +562,30 @@ class AdminSkinsController extends window.grindx.controllers.BaseController {
     }
 
     previewSkin() {
+        const f = this.form;
         const colors = {
-            '--skin-primary': document.getElementById('colorPrimaryText').value,
-            '--skin-danger': document.getElementById('colorDangerText').value,
-            '--skin-success': document.getElementById('colorSuccessText').value,
-            '--skin-warning': document.getElementById('colorWarningText').value,
-            '--skin-bg-main': document.getElementById('colorBgMainText').value,
-            '--skin-bg-card': document.getElementById('colorBgCardText').value,
-            '--skin-primary-hover': document.getElementById('colorPrimaryHoverText').value,
-            '--skin-text-main': document.getElementById('colorTextMainText').value,
-            '--skin-text-muted': document.getElementById('colorTextMutedText').value,
-            '--skin-border-color': document.getElementById('colorBorderColorText').value,
-            '--skin-focus-ring': document.getElementById('colorFocusRingText').value,
-            '--skin-bg-main-dark': document.getElementById('colorBgMainDarkText').value,
-            '--skin-bg-card-dark': document.getElementById('colorBgCardDarkText').value,
-            '--skin-text-main-dark': document.getElementById('colorTextMainDarkText').value,
-            '--skin-text-muted-dark': document.getElementById('colorTextMutedDarkText').value,
-            '--skin-border-color-dark': document.getElementById('colorBorderColorDarkText').value,
+            '--skin-primary': f.colorPrimary,
+            '--skin-danger': f.colorDanger,
+            '--skin-success': f.colorSuccess,
+            '--skin-warning': f.colorWarning,
+            '--skin-bg-main': f.colorBgMain,
+            '--skin-bg-card': f.colorBgCard,
+            '--skin-primary-hover': f.colorPrimaryHover,
+            '--skin-text-main': f.colorTextMain,
+            '--skin-text-muted': f.colorTextMuted,
+            '--skin-border-color': f.colorBorderColor,
+            '--skin-focus-ring': f.colorFocusRing,
+            '--skin-bg-main-dark': f.colorBgMainDark,
+            '--skin-bg-card-dark': f.colorBgCardDark,
+            '--skin-text-main-dark': f.colorTextMainDark,
+            '--skin-text-muted-dark': f.colorTextMutedDark,
+            '--skin-border-color-dark': f.colorBorderColorDark,
         };
 
         const fonts = {
-            heading: document.getElementById('fontHeading').value,
-            body: document.getElementById('fontBody').value,
-            nav: document.getElementById('fontModule').value,
+            heading: f.fontHeading,
+            body: f.fontBody,
+            nav: f.fontModule,
             custom: this.customFonts,
         };
 
@@ -867,18 +601,143 @@ class AdminSkinsController extends window.grindx.controllers.BaseController {
         }
 
         this._updateSectionPreviews();
-        this._updateResetButton();
+    }
+
+    _updateSectionPreviews() {
+        const g = (id) => document.getElementById(id);
+        const f = this.form;
+
+        // Basic Colors preview
+        const basicInner = g('previewBasic')?.querySelector('.section-preview-inner');
+        if (basicInner) {
+            basicInner.style.background = f.colorBgMain;
+            basicInner.style.color = f.colorTextMain;
+            if (g('pbBtn')) { g('pbBtn').style.background = f.colorPrimary; g('pbBtn').style.color = '#fff'; }
+            if (g('pbSuccess')) { g('pbSuccess').style.background = f.colorSuccess; g('pbSuccess').style.color = '#fff'; }
+            if (g('pbDanger')) { g('pbDanger').style.background = f.colorDanger; g('pbDanger').style.color = '#fff'; }
+            if (g('pbWarning')) { g('pbWarning').style.background = f.colorWarning; g('pbWarning').style.color = '#fff'; }
+            if (g('pbCard')) {
+                g('pbCard').style.background = f.colorBgCard;
+                g('pbCard').style.borderColor = f.colorBorderColor;
+                g('pbCard').style.color = f.colorTextMain;
+            }
+        }
+
+        // Advanced Colors preview
+        const advInner = g('previewAdvanced')?.querySelector('.section-preview-inner');
+        if (advInner) {
+            advInner.style.background = f.colorBgMain;
+            if (g('paBtn')) { g('paBtn').style.background = f.colorPrimaryHover; g('paBtn').style.color = '#fff'; }
+            if (g('paTextMain')) g('paTextMain').style.color = f.colorTextMain;
+            if (g('paTextMuted')) g('paTextMuted').style.color = f.colorTextMuted;
+            if (g('paBorder')) {
+                g('paBorder').style.borderColor = f.colorBorderColor;
+                g('paBorder').style.background = f.colorBgCard;
+                g('paBorder').style.color = f.colorTextMain;
+            }
+            if (g('paFocus')) {
+                g('paFocus').style.borderColor = f.colorBorderColor;
+                g('paFocus').style.boxShadow = `0 0 0 2px ${f.colorFocusRing}`;
+                g('paFocus').style.background = f.colorBgCard;
+                g('paFocus').style.color = f.colorTextMain;
+            }
+        }
+
+        // Dark Mode preview
+        const darkInner = g('previewDark')?.querySelector('.section-preview-inner');
+        if (darkInner) {
+            darkInner.style.background = f.colorBgMainDark;
+            darkInner.style.color = f.colorTextMainDark;
+            if (g('pdBtn')) { g('pdBtn').style.background = f.colorTextMainDark; g('pdBtn').style.color = f.colorBgMainDark; }
+            if (g('pdSuccess')) { g('pdSuccess').style.background = f.colorTextMainDark; g('pdSuccess').style.color = f.colorBgMainDark; }
+            if (g('pdDanger')) { g('pdDanger').style.background = f.colorTextMutedDark; g('pdDanger').style.color = f.colorBgMainDark; }
+            if (g('pdCard')) {
+                g('pdCard').style.background = f.colorBgCardDark;
+                g('pdCard').style.borderColor = f.colorBorderColorDark;
+                g('pdCard').style.color = f.colorTextMainDark;
+            }
+        }
+
+        // Fonts preview
+        if (g('pfHeading')) g('pfHeading').style.fontFamily = f.fontHeading;
+        if (g('pfBody')) g('pfBody').style.fontFamily = f.fontBody;
+        if (g('pfModule')) g('pfModule').style.fontFamily = f.fontModule;
+
+        // Tokens Extras preview
+        if (g('previewTokens')) {
+            if (g('ptRadiusSm')) {
+                g('ptRadiusSm').style.borderRadius = f.radiusSm;
+                g('ptRadiusSm').style.background = f.colorBgCard;
+                g('ptRadiusSm').style.borderColor = f.colorBorderColor;
+                g('ptRadiusSm').style.color = f.colorTextMain;
+            }
+            if (g('ptRadiusMd')) {
+                g('ptRadiusMd').style.borderRadius = f.radiusMd;
+                g('ptRadiusMd').style.background = f.colorBgCard;
+                g('ptRadiusMd').style.borderColor = f.colorBorderColor;
+                g('ptRadiusMd').style.color = f.colorTextMain;
+            }
+            if (g('ptRadiusLg')) {
+                g('ptRadiusLg').style.borderRadius = f.radiusLg;
+                g('ptRadiusLg').style.background = f.colorBgCard;
+                g('ptRadiusLg').style.borderColor = f.colorBorderColor;
+                g('ptRadiusLg').style.color = f.colorTextMain;
+            }
+            if (g('ptRadiusXl')) {
+                g('ptRadiusXl').style.borderRadius = f.radiusXl;
+                g('ptRadiusXl').style.background = f.colorBgCard;
+                g('ptRadiusXl').style.borderColor = f.colorBorderColor;
+                g('ptRadiusXl').style.color = f.colorTextMain;
+            }
+            if (g('ptShadowCard')) {
+                g('ptShadowCard').style.boxShadow = f.shadowCard;
+                g('ptShadowCard').style.background = f.colorBgCard;
+                g('ptShadowCard').style.borderColor = f.colorBorderColor;
+            }
+            if (g('ptShadowModal')) {
+                g('ptShadowModal').style.boxShadow = f.shadowModal;
+                g('ptShadowModal').style.background = f.colorBgCard;
+                g('ptShadowModal').style.borderColor = f.colorBorderColor;
+            }
+        }
     }
 
     _applySnapshot(snap) {
         const c = snap.colors || {};
-        const f = snap.fonts || {};
+        const fm = snap.fonts || {};
         const t = snap.tokens || {};
 
-        document.getElementById('skinName').value = snap.name || '';
-        document.getElementById('companyName').value = snap.company_name || '';
-        document.getElementById('copyrightText').value = snap.copyright_text || '';
-        document.getElementById('layoutMode').value = snap.layout_mode || 'topbar';
+        this.form = {
+            ...this._defaultForm(),
+            name: snap.name || '',
+            company_name: snap.company_name || '',
+            layout_mode: snap.layout_mode || 'topbar',
+            colorPrimary: c['--skin-primary'] || '#00c2e0',
+            colorDanger: c['--skin-danger'] || '#ef4444',
+            colorSuccess: c['--skin-success'] || '#10b981',
+            colorWarning: c['--skin-warning'] || '#f59e0b',
+            colorBgMain: c['--skin-bg-main'] || '#f8fafc',
+            colorBgCard: c['--skin-bg-card'] || '#ffffff',
+            colorPrimaryHover: c['--skin-primary-hover'] || '#00a8c4',
+            colorTextMain: c['--skin-text-main'] || '#1e293b',
+            colorTextMuted: c['--skin-text-muted'] || '#64748b',
+            colorBorderColor: c['--skin-border-color'] || '#e2e8f0',
+            colorFocusRing: c['--skin-focus-ring'] || 'rgba(0, 194, 224, 0.35)',
+            colorBgMainDark: c['--skin-bg-main-dark'] || '#0f172a',
+            colorBgCardDark: c['--skin-bg-card-dark'] || '#1e293b',
+            colorTextMainDark: c['--skin-text-main-dark'] || '#f8fafc',
+            colorTextMutedDark: c['--skin-text-muted-dark'] || '#94a3b8',
+            colorBorderColorDark: c['--skin-border-color-dark'] || 'rgba(255, 255, 255, 0.05)',
+            fontHeading: fm.heading || 'Barlow Condensed',
+            fontBody: fm.body || 'DM Sans',
+            fontModule: fm.nav || 'DM Sans',
+            radiusSm: t['--skin-radius-sm'] || '0.25rem',
+            radiusMd: t['--skin-radius-md'] || '0.5rem',
+            radiusLg: t['--skin-radius-lg'] || '0.75rem',
+            radiusXl: t['--skin-radius-xl'] || '1.5rem',
+            shadowCard: t['--skin-shadow-card'] || '0 10px 25px rgba(0,0,0,0.1)',
+            shadowModal: t['--skin-shadow-modal'] || '0 20px 25px -5px rgba(0,0,0,0.2)',
+        };
 
         this.currentLogoUrl = snap.logo_url || null;
         this.pendingLogoFile = null;
@@ -888,35 +747,8 @@ class AdminSkinsController extends window.grindx.controllers.BaseController {
             else this._resetPreviewDefault(logoPreview);
         }
 
-        this.setColor('colorPrimary', 'colorPrimaryText', c['--skin-primary'] || '#00c2e0');
-        this.setColor('colorDanger', 'colorDangerText', c['--skin-danger'] || '#ef4444');
-        this.setColor('colorSuccess', 'colorSuccessText', c['--skin-success'] || '#10b981');
-        this.setColor('colorWarning', 'colorWarningText', c['--skin-warning'] || '#f59e0b');
-        this.setColor('colorBgMain', 'colorBgMainText', c['--skin-bg-main'] || '#f8fafc');
-        this.setColor('colorBgCard', 'colorBgCardText', c['--skin-bg-card'] || '#ffffff');
-        this.setColor('colorPrimaryHover', 'colorPrimaryHoverText', c['--skin-primary-hover'] || '#00a8c4');
-        this.setColor('colorTextMain', 'colorTextMainText', c['--skin-text-main'] || '#1e293b');
-        this.setColor('colorTextMuted', 'colorTextMutedText', c['--skin-text-muted'] || '#64748b');
-        this.setColor('colorBorderColor', 'colorBorderColorText', c['--skin-border-color'] || '#e2e8f0');
-        this.setColor('colorFocusRing', 'colorFocusRingText', c['--skin-focus-ring'] || 'rgba(0, 194, 224, 0.35)');
-        this.setColor('colorBgMainDark', 'colorBgMainDarkText', c['--skin-bg-main-dark'] || '#0f172a');
-        this.setColor('colorBgCardDark', 'colorBgCardDarkText', c['--skin-bg-card-dark'] || '#1e293b');
-        this.setColor('colorTextMainDark', 'colorTextMainDarkText', c['--skin-text-main-dark'] || '#f8fafc');
-        this.setColor('colorTextMutedDark', 'colorTextMutedDarkText', c['--skin-text-muted-dark'] || '#94a3b8');
-        this.setColor('colorBorderColorDark', 'colorBorderColorDarkText', c['--skin-border-color-dark'] || 'rgba(255, 255, 255, 0.05)');
-
-        document.getElementById('fontHeading').value = f.heading || 'Barlow Condensed';
-        document.getElementById('fontBody').value = f.body || 'DM Sans';
-        document.getElementById('fontModule').value = f.nav || 'DM Sans';
-        this.customFonts = snap.customFonts || (f.custom || []).map(fo => ({ name: fo.name, url: fo.url, format: fo.format }));
+        this.customFonts = snap.customFonts || (fm.custom || []).map(fo => ({ name: fo.name, url: fo.url, format: fo.format }));
         this._populateFontDropdowns();
-
-        document.getElementById('radiusMd').value = t['--skin-radius-md'] || '0.5rem';
-        document.getElementById('radiusLg').value = t['--skin-radius-lg'] || '0.75rem';
-        document.getElementById('radiusSm').value = t['--skin-radius-sm'] || '0.25rem';
-        document.getElementById('radiusXl').value = t['--skin-radius-xl'] || '1.5rem';
-        document.getElementById('shadowCard').value = t['--skin-shadow-card'] || '0 10px 25px rgba(0,0,0,0.1)';
-        document.getElementById('shadowModal').value = t['--skin-shadow-modal'] || '0 20px 25px -5px rgba(0,0,0,0.2)';
 
         if (window.skinLoader) {
             window.skinLoader.resetToDefaults();
@@ -929,48 +761,41 @@ class AdminSkinsController extends window.grindx.controllers.BaseController {
         if (!snap) return false;
         const s = snap;
         const c = s.colors || {};
-        const f = s.fonts || {};
+        const fm = s.fonts || {};
         const t = s.tokens || {};
-        const val = (id, fallback = '') => document.getElementById(id)?.value ?? fallback;
+        const f = this.form;
 
         return (
-            val('skinName') !== (s.name || '') ||
-            val('companyName') !== (s.company_name || '') ||
-            val('copyrightText') !== (s.copyright_text || '') ||
-            val('layoutMode') !== (s.layout_mode || 'topbar') ||
-            val('colorPrimaryText') !== (c['--skin-primary'] || '#00c2e0') ||
-            val('colorDangerText') !== (c['--skin-danger'] || '#ef4444') ||
-            val('colorSuccessText') !== (c['--skin-success'] || '#10b981') ||
-            val('colorWarningText') !== (c['--skin-warning'] || '#f59e0b') ||
-            val('colorBgMainText') !== (c['--skin-bg-main'] || '#f8fafc') ||
-            val('colorBgCardText') !== (c['--skin-bg-card'] || '#ffffff') ||
-            val('colorPrimaryHoverText') !== (c['--skin-primary-hover'] || '#00a8c4') ||
-            val('colorTextMainText') !== (c['--skin-text-main'] || '#1e293b') ||
-            val('colorTextMutedText') !== (c['--skin-text-muted'] || '#64748b') ||
-            val('colorBorderColorText') !== (c['--skin-border-color'] || '#e2e8f0') ||
-            val('colorFocusRingText') !== (c['--skin-focus-ring'] || 'rgba(0, 194, 224, 0.35)') ||
-            val('colorBgMainDarkText') !== (c['--skin-bg-main-dark'] || '#0f172a') ||
-            val('colorBgCardDarkText') !== (c['--skin-bg-card-dark'] || '#1e293b') ||
-            val('colorTextMainDarkText') !== (c['--skin-text-main-dark'] || '#f8fafc') ||
-            val('colorTextMutedDarkText') !== (c['--skin-text-muted-dark'] || '#94a3b8') ||
-            val('colorBorderColorDarkText') !== (c['--skin-border-color-dark'] || 'rgba(255, 255, 255, 0.05)') ||
-            val('fontHeading') !== (f.heading || 'Barlow Condensed') ||
-            val('fontBody') !== (f.body || 'DM Sans') ||
-            val('fontModule') !== (f.nav || 'DM Sans') ||
-            val('radiusMd') !== (t['--skin-radius-md'] || '0.5rem') ||
-            val('radiusLg') !== (t['--skin-radius-lg'] || '0.75rem') ||
-            val('radiusSm') !== (t['--skin-radius-sm'] || '0.25rem') ||
-            val('radiusXl') !== (t['--skin-radius-xl'] || '1.5rem') ||
-            val('shadowCard') !== (t['--skin-shadow-card'] || '0 10px 25px rgba(0,0,0,0.1)') ||
-            val('shadowModal') !== (t['--skin-shadow-modal'] || '0 20px 25px -5px rgba(0,0,0,0.2)')
+            f.name !== (s.name || '') ||
+            f.company_name !== (s.company_name || '') ||
+            this.copyrightText !== (s.copyright_text || '') ||
+            f.layout_mode !== (s.layout_mode || 'topbar') ||
+            f.colorPrimary !== (c['--skin-primary'] || '#00c2e0') ||
+            f.colorDanger !== (c['--skin-danger'] || '#ef4444') ||
+            f.colorSuccess !== (c['--skin-success'] || '#10b981') ||
+            f.colorWarning !== (c['--skin-warning'] || '#f59e0b') ||
+            f.colorBgMain !== (c['--skin-bg-main'] || '#f8fafc') ||
+            f.colorBgCard !== (c['--skin-bg-card'] || '#ffffff') ||
+            f.colorPrimaryHover !== (c['--skin-primary-hover'] || '#00a8c4') ||
+            f.colorTextMain !== (c['--skin-text-main'] || '#1e293b') ||
+            f.colorTextMuted !== (c['--skin-text-muted'] || '#64748b') ||
+            f.colorBorderColor !== (c['--skin-border-color'] || '#e2e8f0') ||
+            f.colorFocusRing !== (c['--skin-focus-ring'] || 'rgba(0, 194, 224, 0.35)') ||
+            f.colorBgMainDark !== (c['--skin-bg-main-dark'] || '#0f172a') ||
+            f.colorBgCardDark !== (c['--skin-bg-card-dark'] || '#1e293b') ||
+            f.colorTextMainDark !== (c['--skin-text-main-dark'] || '#f8fafc') ||
+            f.colorTextMutedDark !== (c['--skin-text-muted-dark'] || '#94a3b8') ||
+            f.colorBorderColorDark !== (c['--skin-border-color-dark'] || 'rgba(255, 255, 255, 0.05)') ||
+            f.fontHeading !== (fm.heading || 'Barlow Condensed') ||
+            f.fontBody !== (fm.body || 'DM Sans') ||
+            f.fontModule !== (fm.nav || 'DM Sans') ||
+            f.radiusMd !== (t['--skin-radius-md'] || '0.5rem') ||
+            f.radiusLg !== (t['--skin-radius-lg'] || '0.75rem') ||
+            f.radiusSm !== (t['--skin-radius-sm'] || '0.25rem') ||
+            f.radiusXl !== (t['--skin-radius-xl'] || '1.5rem') ||
+            f.shadowCard !== (t['--skin-shadow-card'] || '0 10px 25px rgba(0,0,0,0.1)') ||
+            f.shadowModal !== (t['--skin-shadow-modal'] || '0 20px 25px -5px rgba(0,0,0,0.2)')
         );
-    }
-
-    _updateResetButton() {
-        const btn = document.getElementById('btnResetSkin');
-        if (!btn) return;
-        const snap = this._originalSnapshot || this._currentSnapshot;
-        btn.style.display = snap && this._hasFormChanges() ? '' : 'none';
     }
 
     resetPreview() {
@@ -995,11 +820,11 @@ class AdminSkinsController extends window.grindx.controllers.BaseController {
     generateDarkMode() {
         // Simple dark mode generation algorithm
         const lightColors = {
-            '--skin-bg-main': document.getElementById('colorBgMainText').value,
-            '--skin-bg-card': document.getElementById('colorBgCardText').value,
-            '--skin-text-main': document.getElementById('colorTextMainText').value,
-            '--skin-text-muted': document.getElementById('colorTextMutedText').value,
-            '--skin-border-color': document.getElementById('colorBorderColorText').value,
+            '--skin-bg-main': this.form.colorBgMain,
+            '--skin-bg-card': this.form.colorBgCard,
+            '--skin-text-main': this.form.colorTextMain,
+            '--skin-text-muted': this.form.colorTextMuted,
+            '--skin-border-color': this.form.colorBorderColor,
         };
 
         const darkColors = {};
@@ -1018,19 +843,19 @@ class AdminSkinsController extends window.grindx.controllers.BaseController {
 
         // Apply to form
         if (darkColors['--skin-bg-main-dark']) {
-            this.setColor('colorBgMainDark', 'colorBgMainDarkText', darkColors['--skin-bg-main-dark']);
+            this.form.colorBgMainDark = darkColors['--skin-bg-main-dark'];
         }
         if (darkColors['--skin-bg-card-dark']) {
-            this.setColor('colorBgCardDark', 'colorBgCardDarkText', darkColors['--skin-bg-card-dark']);
+            this.form.colorBgCardDark = darkColors['--skin-bg-card-dark'];
         }
         if (darkColors['--skin-text-main-dark']) {
-            this.setColor('colorTextMainDark', 'colorTextMainDarkText', darkColors['--skin-text-main-dark']);
+            this.form.colorTextMainDark = darkColors['--skin-text-main-dark'];
         }
         if (darkColors['--skin-text-muted-dark']) {
-            this.setColor('colorTextMutedDark', 'colorTextMutedDarkText', darkColors['--skin-text-muted-dark']);
+            this.form.colorTextMutedDark = darkColors['--skin-text-muted-dark'];
         }
         if (darkColors['--skin-border-color-dark']) {
-            this.setColor('colorBorderColorDark', 'colorBorderColorDarkText', darkColors['--skin-border-color-dark']);
+            this.form.colorBorderColorDark = darkColors['--skin-border-color-dark'];
         }
 
         this.previewSkin();
@@ -1126,11 +951,11 @@ class AdminSkinsController extends window.grindx.controllers.BaseController {
     }
 
     openTemplatePicker() {
-        document.getElementById('templateModal').style.display = 'flex';
+        this.templateOpen = true;
     }
 
     closeTemplatePicker() {
-        document.getElementById('templateModal').style.display = 'none';
+        this.templateOpen = false;
     }
 
     selectTemplate(slug) {
@@ -1157,19 +982,6 @@ class AdminSkinsController extends window.grindx.controllers.BaseController {
         }
     }
 
-    toggleAdvancedMode() {
-        const advancedOnly = document.querySelectorAll('.advanced-only');
-        const autoDarkBtn = document.getElementById('btnAutoDarkMode');
-
-        if (this.advancedMode) {
-            advancedOnly.forEach(el => el.style.display = 'block');
-            if (autoDarkBtn) autoDarkBtn.style.display = 'inline-flex';
-        } else {
-            advancedOnly.forEach(el => el.style.display = 'none');
-            if (autoDarkBtn) autoDarkBtn.style.display = 'none';
-        }
-    }
-
     resetForm() {
         this._currentSnapshot = null;
         this._originalSnapshot = null;
@@ -1188,14 +1000,14 @@ class AdminSkinsController extends window.grindx.controllers.BaseController {
     }
 
     openModal() {
-        document.getElementById('skinModal').style.display = 'flex';
+        this.modalOpen = true;
     }
 
     closeModal() {
-        document.getElementById('skinModal').style.display = 'none';
+        this.modalOpen = false;
     }
 }
 
-document.addEventListener('DOMContentLoaded', () => {
-    window.adminSkins = new AdminSkinsController();
+document.addEventListener('alpine:init', () => {
+    Alpine.data('xAdminSkins', () => new AdminSkinsController());
 });

@@ -9,7 +9,7 @@
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
-    <div class="module-page">
+    <div class="module-page" x-data="xAdminSkins" x-cloak>
         <header class="page-header mb-8">
             <div>
                 <div class="page-header-container">
@@ -19,48 +19,76 @@
                 <p class="text-muted">Visual e tema customizável por empresa.</p>
             </div>
             <div class="actions-group" style="margin-top: var(--space-4);">
-<button class="btn btn-primary" id="btnImportSkin" title="Importar Skin">
+<button class="btn btn-primary" x-on:click="importSkin()" title="Importar Skin">
     <i class="fas fa-file-import"></i> <span class="hide-mobile">Importar Skin</span>
 </button>
-<button class="btn btn-primary" id="btnUseTemplate" title="Usar Template">
+<button class="btn btn-primary" x-on:click="openTemplatePicker()" title="Usar Template">
     <i class="fas fa-th-large"></i> <span class="hide-mobile">Usar Template</span>
 </button>
             </div>
         </header>
 
         <div class="skins-grid" id="skinsGrid" style="margin-top: 1.5rem;">
-            <!-- Skins serão renderizadas aqui -->
+            <template x-for="skin in skins" :key="skin.id">
+                <div class="skin-card">
+                    <div class="skin-card-header">
+                        <span class="skin-card-name" x-text="skin.name"></span>
+                        <template x-if="skin.is_active">
+                            <span class="skin-card-badge">Ativa</span>
+                        </template>
+                    </div>
+                    <div class="skin-card-preview">
+                        <span :style="{ background: previewColor(skin.colors, '--skin-primary', '#00c2e0') }"></span>
+                        <span :style="{ background: previewColor(skin.colors, '--skin-danger', '#ef4444') }"></span>
+                        <span :style="{ background: previewColor(skin.colors, '--skin-success', '#10b981') }"></span>
+                        <span style="background: #f8fafc; border: 1px solid #e2e8f0"></span>
+                    </div>
+                    <div class="skin-card-actions">
+                        <template x-if="skin.is_active">
+                            <button class="btn" disabled>Ativa</button>
+                        </template>
+                        <template x-if="!skin.is_active">
+                            <button class="btn btn-primary" x-on:click="activateSkin(skin.id)">Ativar</button>
+                        </template>
+                        <button class="btn" x-on:click="editSkin(skin.id)">Editar</button>
+                        <button class="btn btn-danger" x-on:click="deleteSkin(skin.id)">Excluir</button>
+                    </div>
+                </div>
+            </template>
+            <template x-if="skinsVazios">
+                <div class="text-center text-muted" style="padding: 2rem;">Nenhuma skin encontrada. Verifique o console (F12) para erros de API.</div>
+            </template>
         </div>
 
         <!-- Modal de Edição -->
-        <div class="modal-overlay" id="skinModal" style="display: none;">
+        <div class="modal-overlay" id="skinModal" x-show="modalOpen">
             <div class="modal-card skin-modal">
                 <div class="modal-header">
-                    <h2 id="modalTitle">Nova Skin</h2>
+                    <h2 id="modalTitle" x-text="modalTitle"></h2>
                     <div class="modal-header-actions">
                         <label class="advanced-mode-switch">
-                            <input type="checkbox" id="advancedModeToggle">
+                            <input type="checkbox" x-model="advancedMode">
                             <span class="slider"></span>
                             Tokens Extras
                         </label>
                     </div>
                 </div>
 
-                <form id="skinForm" class="skin-form modal-content">
+                <form id="skinForm" class="skin-form modal-content" x-on:submit.prevent="saveSkin()">
                     <!-- Identidade -->
                     <fieldset class="form-section">
                         <legend>Identidade</legend>
                         <div class="form-row">
                             <label for="skinName">Nome da Skin</label>
-                            <input type="text" id="skinName" required placeholder="Ex: Acme Corp Blue">
+                            <input type="text" id="skinName" required placeholder="Ex: Acme Corp Blue" x-model="form.name">
                         </div>
                         <div class="form-row">
                             <label for="companyName">Nome da Empresa no Sistema</label>
-                            <input type="text" id="companyName" placeholder="Ex: Acme Corporation">
+                            <input type="text" id="companyName" placeholder="Ex: Acme Corporation" x-model="form.company_name">
                         </div>
                         <div class="form-row">
                             <label for="copyrightText">Copyright</label>
-                            <input type="text" id="copyrightText" placeholder="© 2026 Acme Corp. Todos os direitos reservados." readonly>
+                            <input type="text" id="copyrightText" placeholder="© 2026 Acme Corp. Todos os direitos reservados." readonly :value="copyrightText">
                         </div>
                         <div class="form-row">
                             <label for="logoUpload">Upload do Logo</label>
@@ -82,48 +110,48 @@
                             <div class="color-input-group">
                                 <label for="colorPrimary">Primary</label>
                                 <div class="color-input-wrapper">
-                                    <input type="color" id="colorPrimary" value="#00c2e0">
-                                    <input type="text" id="colorPrimaryText" placeholder="#hex, rgb(), oklch(), color-mix()..." value="#00c2e0">
+                                    <input type="color" id="colorPrimary" x-model="form.colorPrimary" :disabled="!isValidHex(form.colorPrimary)" x-on:input="previewSkin()">
+                                    <input type="text" id="colorPrimaryText" placeholder="#hex, rgb(), oklch(), color-mix()..." x-model="form.colorPrimary" x-on:input="previewSkin()">
                                 </div>
                             </div>
                             <!-- Danger -->
                             <div class="color-input-group">
                                 <label for="colorDanger">Danger</label>
                                 <div class="color-input-wrapper">
-                                    <input type="color" id="colorDanger" value="#ef4444">
-                                    <input type="text" id="colorDangerText" placeholder="#hex, rgb(), oklch(), color-mix()..." value="#ef4444">
+                                    <input type="color" id="colorDanger" x-model="form.colorDanger" :disabled="!isValidHex(form.colorDanger)" x-on:input="previewSkin()">
+                                    <input type="text" id="colorDangerText" placeholder="#hex, rgb(), oklch(), color-mix()..." x-model="form.colorDanger" x-on:input="previewSkin()">
                                 </div>
                             </div>
                             <!-- Success -->
                             <div class="color-input-group">
                                 <label for="colorSuccess">Success</label>
                                 <div class="color-input-wrapper">
-                                    <input type="color" id="colorSuccess" value="#10b981">
-                                    <input type="text" id="colorSuccessText" placeholder="#hex, rgb(), oklch(), color-mix()..." value="#10b981">
+                                    <input type="color" id="colorSuccess" x-model="form.colorSuccess" :disabled="!isValidHex(form.colorSuccess)" x-on:input="previewSkin()">
+                                    <input type="text" id="colorSuccessText" placeholder="#hex, rgb(), oklch(), color-mix()..." x-model="form.colorSuccess" x-on:input="previewSkin()">
                                 </div>
                             </div>
                             <!-- Warning -->
                             <div class="color-input-group">
                                 <label for="colorWarning">Warning</label>
                                 <div class="color-input-wrapper">
-                                    <input type="color" id="colorWarning" value="#f59e0b">
-                                    <input type="text" id="colorWarningText" placeholder="#hex, rgb(), oklch(), color-mix()..." value="#f59e0b">
+                                    <input type="color" id="colorWarning" x-model="form.colorWarning" :disabled="!isValidHex(form.colorWarning)" x-on:input="previewSkin()">
+                                    <input type="text" id="colorWarningText" placeholder="#hex, rgb(), oklch(), color-mix()..." x-model="form.colorWarning" x-on:input="previewSkin()">
                                 </div>
                             </div>
                             <!-- Background Main -->
                             <div class="color-input-group">
                                 <label for="colorBgMain">Background Main</label>
                                 <div class="color-input-wrapper">
-                                    <input type="color" id="colorBgMain" value="#f8fafc">
-                                    <input type="text" id="colorBgMainText" placeholder="#hex, rgb(), oklch(), color-mix()..." value="#f8fafc">
+                                    <input type="color" id="colorBgMain" x-model="form.colorBgMain" :disabled="!isValidHex(form.colorBgMain)" x-on:input="previewSkin()">
+                                    <input type="text" id="colorBgMainText" placeholder="#hex, rgb(), oklch(), color-mix()..." x-model="form.colorBgMain" x-on:input="previewSkin()">
                                 </div>
                             </div>
                             <!-- Background Card -->
                             <div class="color-input-group">
                                 <label for="colorBgCard">Background Card</label>
                                 <div class="color-input-wrapper">
-                                    <input type="color" id="colorBgCard" value="#ffffff">
-                                    <input type="text" id="colorBgCardText" placeholder="#hex, rgb(), oklch(), color-mix()..." value="#ffffff">
+                                    <input type="color" id="colorBgCard" x-model="form.colorBgCard" :disabled="!isValidHex(form.colorBgCard)" x-on:input="previewSkin()">
+                                    <input type="text" id="colorBgCardText" placeholder="#hex, rgb(), oklch(), color-mix()..." x-model="form.colorBgCard" x-on:input="previewSkin()">
                                 </div>
                             </div>
                         </div>
@@ -150,40 +178,40 @@
                             <div class="color-input-group">
                                 <label for="colorPrimaryHover">Primary Hover</label>
                                 <div class="color-input-wrapper">
-                                    <input type="color" id="colorPrimaryHover" value="#00a8c4">
-                                    <input type="text" id="colorPrimaryHoverText" placeholder="#hex, rgb(), oklch(), color-mix()..." value="#00a8c4">
+                                    <input type="color" id="colorPrimaryHover" x-model="form.colorPrimaryHover" :disabled="!isValidHex(form.colorPrimaryHover)" x-on:input="previewSkin()">
+                                    <input type="text" id="colorPrimaryHoverText" placeholder="#hex, rgb(), oklch(), color-mix()..." x-model="form.colorPrimaryHover" x-on:input="previewSkin()">
                                 </div>
                             </div>
                             <!-- Text Main -->
                             <div class="color-input-group">
                                 <label for="colorTextMain">Text Main</label>
                                 <div class="color-input-wrapper">
-                                    <input type="color" id="colorTextMain" value="#1e293b">
-                                    <input type="text" id="colorTextMainText" placeholder="#hex, rgb(), oklch(), color-mix()..." value="#1e293b">
+                                    <input type="color" id="colorTextMain" x-model="form.colorTextMain" :disabled="!isValidHex(form.colorTextMain)" x-on:input="previewSkin()">
+                                    <input type="text" id="colorTextMainText" placeholder="#hex, rgb(), oklch(), color-mix()..." x-model="form.colorTextMain" x-on:input="previewSkin()">
                                 </div>
                             </div>
                             <!-- Text Muted -->
                             <div class="color-input-group">
                                 <label for="colorTextMuted">Text Muted</label>
                                 <div class="color-input-wrapper">
-                                    <input type="color" id="colorTextMuted" value="#64748b">
-                                    <input type="text" id="colorTextMutedText" placeholder="#hex, rgb(), oklch(), color-mix()..." value="#64748b">
+                                    <input type="color" id="colorTextMuted" x-model="form.colorTextMuted" :disabled="!isValidHex(form.colorTextMuted)" x-on:input="previewSkin()">
+                                    <input type="text" id="colorTextMutedText" placeholder="#hex, rgb(), oklch(), color-mix()..." x-model="form.colorTextMuted" x-on:input="previewSkin()">
                                 </div>
                             </div>
                             <!-- Border Color -->
                             <div class="color-input-group">
                                 <label for="colorBorderColor">Border Color</label>
                                 <div class="color-input-wrapper">
-                                    <input type="color" id="colorBorderColor" value="#e2e8f0">
-                                    <input type="text" id="colorBorderColorText" placeholder="#hex, rgb(), oklch(), color-mix()..." value="#e2e8f0">
+                                    <input type="color" id="colorBorderColor" x-model="form.colorBorderColor" :disabled="!isValidHex(form.colorBorderColor)" x-on:input="previewSkin()">
+                                    <input type="text" id="colorBorderColorText" placeholder="#hex, rgb(), oklch(), color-mix()..." x-model="form.colorBorderColor" x-on:input="previewSkin()">
                                 </div>
                             </div>
                             <!-- Focus Ring -->
                             <div class="color-input-group">
                                 <label for="colorFocusRing">Focus Ring</label>
                                 <div class="color-input-wrapper">
-                                    <input type="color" id="colorFocusRing" value="#00c2e0">
-                                    <input type="text" id="colorFocusRingText" placeholder="#hex, rgb(), oklch(), color-mix()..." value="rgba(0, 194, 224, 0.35)">
+                                    <input type="color" id="colorFocusRing" x-model="form.colorFocusRing" :disabled="!isValidHex(form.colorFocusRing)" x-on:input="previewSkin()">
+                                    <input type="text" id="colorFocusRingText" placeholder="#hex, rgb(), oklch(), color-mix()..." x-model="form.colorFocusRing" x-on:input="previewSkin()">
                                 </div>
                             </div>
                         </div>
@@ -210,40 +238,40 @@
                             <div class="color-input-group">
                                 <label for="colorBgMainDark">Background Main Dark</label>
                                 <div class="color-input-wrapper">
-                                    <input type="color" id="colorBgMainDark" value="#0f172a">
-                                    <input type="text" id="colorBgMainDarkText" placeholder="#hex, rgb(), oklch(), color-mix()..." value="#0f172a">
+                                    <input type="color" id="colorBgMainDark" x-model="form.colorBgMainDark" :disabled="!isValidHex(form.colorBgMainDark)" x-on:input="previewSkin()">
+                                    <input type="text" id="colorBgMainDarkText" placeholder="#hex, rgb(), oklch(), color-mix()..." x-model="form.colorBgMainDark" x-on:input="previewSkin()">
                                 </div>
                             </div>
                             <!-- Background Card Dark -->
                             <div class="color-input-group">
                                 <label for="colorBgCardDark">Background Card Dark</label>
                                 <div class="color-input-wrapper">
-                                    <input type="color" id="colorBgCardDark" value="#1e293b">
-                                    <input type="text" id="colorBgCardDarkText" placeholder="#hex, rgb(), oklch(), color-mix()..." value="#1e293b">
+                                    <input type="color" id="colorBgCardDark" x-model="form.colorBgCardDark" :disabled="!isValidHex(form.colorBgCardDark)" x-on:input="previewSkin()">
+                                    <input type="text" id="colorBgCardDarkText" placeholder="#hex, rgb(), oklch(), color-mix()..." x-model="form.colorBgCardDark" x-on:input="previewSkin()">
                                 </div>
                             </div>
                             <!-- Text Main Dark -->
                             <div class="color-input-group">
                                 <label for="colorTextMainDark">Text Main Dark</label>
                                 <div class="color-input-wrapper">
-                                    <input type="color" id="colorTextMainDark" value="#f8fafc">
-                                    <input type="text" id="colorTextMainDarkText" placeholder="#hex, rgb(), oklch(), color-mix()..." value="#f8fafc">
+                                    <input type="color" id="colorTextMainDark" x-model="form.colorTextMainDark" :disabled="!isValidHex(form.colorTextMainDark)" x-on:input="previewSkin()">
+                                    <input type="text" id="colorTextMainDarkText" placeholder="#hex, rgb(), oklch(), color-mix()..." x-model="form.colorTextMainDark" x-on:input="previewSkin()">
                                 </div>
                             </div>
                             <!-- Text Muted Dark -->
                             <div class="color-input-group">
                                 <label for="colorTextMutedDark">Text Muted Dark</label>
                                 <div class="color-input-wrapper">
-                                    <input type="color" id="colorTextMutedDark" value="#94a3b8">
-                                    <input type="text" id="colorTextMutedDarkText" placeholder="#hex, rgb(), oklch(), color-mix()..." value="#94a3b8">
+                                    <input type="color" id="colorTextMutedDark" x-model="form.colorTextMutedDark" :disabled="!isValidHex(form.colorTextMutedDark)" x-on:input="previewSkin()">
+                                    <input type="text" id="colorTextMutedDarkText" placeholder="#hex, rgb(), oklch(), color-mix()..." x-model="form.colorTextMutedDark" x-on:input="previewSkin()">
                                 </div>
                             </div>
                             <!-- Border Color Dark -->
                             <div class="color-input-group">
                                 <label for="colorBorderColorDark">Border Color Dark</label>
                                 <div class="color-input-wrapper">
-                                    <input type="color" id="colorBorderColorDark" value="#ffffff">
-                                    <input type="text" id="colorBorderColorDarkText" placeholder="#hex, rgb(), oklch(), color-mix()..." value="rgba(255, 255, 255, 0.05)">
+                                    <input type="color" id="colorBorderColorDark" x-model="form.colorBorderColorDark" :disabled="!isValidHex(form.colorBorderColorDark)" x-on:input="previewSkin()">
+                                    <input type="text" id="colorBorderColorDarkText" placeholder="#hex, rgb(), oklch(), color-mix()..." x-model="form.colorBorderColorDark" x-on:input="previewSkin()">
                                 </div>
                             </div>
                         </div>
@@ -262,31 +290,31 @@
                     </fieldset>
 
                     <!-- Tokens Extras -->
-                    <fieldset class="form-section advanced-only" style="display: none;">
+                    <fieldset class="form-section advanced-only" x-show="advancedMode">
                         <legend>Tokens Extras</legend>
                         <div class="form-row">
                             <label for="radiusMd">Border Radius (md)</label>
-                            <input type="text" id="radiusMd" placeholder="0.5rem" value="0.5rem">
+                            <input type="text" id="radiusMd" placeholder="0.5rem" x-model="form.radiusMd" x-on:input="previewSkin()">
                         </div>
                         <div class="form-row">
                             <label for="radiusLg">Border Radius (lg)</label>
-                            <input type="text" id="radiusLg" placeholder="0.75rem" value="0.75rem">
+                            <input type="text" id="radiusLg" placeholder="0.75rem" x-model="form.radiusLg" x-on:input="previewSkin()">
                         </div>
                         <div class="form-row">
                             <label for="radiusSm">Border Radius (sm)</label>
-                            <input type="text" id="radiusSm" placeholder="0.25rem" value="0.25rem">
+                            <input type="text" id="radiusSm" placeholder="0.25rem" x-model="form.radiusSm" x-on:input="previewSkin()">
                         </div>
                         <div class="form-row">
                             <label for="radiusXl">Border Radius (xl)</label>
-                            <input type="text" id="radiusXl" placeholder="1.5rem" value="1.5rem">
+                            <input type="text" id="radiusXl" placeholder="1.5rem" x-model="form.radiusXl" x-on:input="previewSkin()">
                         </div>
                         <div class="form-row">
                             <label for="shadowCard">Shadow Card</label>
-                            <input type="text" id="shadowCard" placeholder="0 10px 25px rgba(0,0,0,0.1)" value="0 10px 25px rgba(0,0,0,0.1)">
+                            <input type="text" id="shadowCard" placeholder="0 10px 25px rgba(0,0,0,0.1)" x-model="form.shadowCard" x-on:input="previewSkin()">
                         </div>
                         <div class="form-row">
                             <label for="shadowModal">Shadow Modal</label>
-                            <input type="text" id="shadowModal" placeholder="0 20px 25px -5px rgba(0,0,0,0.2)" value="0 20px 25px -5px rgba(0,0,0,0.2)">
+                            <input type="text" id="shadowModal" placeholder="0 20px 25px -5px rgba(0,0,0,0.2)" x-model="form.shadowModal" x-on:input="previewSkin()">
                         </div>
                         <div class="section-preview" id="previewTokens">
                             <div class="section-preview-inner">
@@ -311,7 +339,7 @@
                          <legend>Fontes</legend>
                          <div class="form-row">
                              <label for="fontHeading">Fonte de Títulos</label>
-                             <select id="fontHeading">
+                             <select id="fontHeading" x-model="form.fontHeading" x-on:change="previewSkin()">
                                  <option value="Barlow Condensed">Barlow Condensed</option>
                                  <option value="DM Sans">DM Sans</option>
                                  <option value="Inter">Inter</option>
@@ -326,7 +354,7 @@
                          </div>
                           <div class="form-row">
                               <label for="fontBody">Fonte de Texto</label>
-                              <select id="fontBody">
+                              <select id="fontBody" x-model="form.fontBody" x-on:change="previewSkin()">
                                   <option value="DM Sans">DM Sans</option>
                                   <option value="Barlow Condensed">Barlow Condensed</option>
                                   <option value="Inter">Inter</option>
@@ -341,7 +369,7 @@
                           </div>
                           <div class="form-row">
                               <label for="fontModule">Fonte dos Módulos (Sidebar/Topbar)</label>
-                              <select id="fontModule">
+                              <select id="fontModule" x-model="form.fontModule" x-on:change="previewSkin()">
                                   <option value="DM Sans">DM Sans</option>
                                   <option value="Barlow Condensed">Barlow Condensed</option>
                                   <option value="Inter">Inter</option>
@@ -392,7 +420,7 @@
                        <legend>Importar Fonte de Icones</legend>
                        <div class="form-row">
                            <label for="iconFontName">Nome da Fonte de Icones</label>
-                           <input type="text" id="iconFontName" placeholder="Ex: Material Icons">
+                           <input type="text" id="iconFontName" placeholder="Ex: Material Icons" x-model="iconFontName">
                        </div>
                        <div class="form-row">
                            <label for="iconFontFile">Arquivo de fonte (.woff2, .ttf, .woff, .otf)</label>
@@ -405,7 +433,7 @@
                            </div>
                        </div>
                        <div class="font-import-status" id="iconImportStatus"></div>
-                       <button class="btn btn-sm btn-danger" id="btnRemoveIconFont" type="button" style="display:none;">
+                       <button class="btn btn-sm btn-danger" type="button" x-show="iconFont" x-on:click="removeIconFont()">
                            <i class="fas fa-trash"></i> Remover fonte de icones
                        </button>
                    </fieldset>
@@ -413,16 +441,16 @@
                  </form>
 
                 <div class="modal-footer">
-                    <button class="btn" id="btnResetSkin" type="button">
+                    <button class="btn" type="button" x-show="resetVisible" x-on:click="resetPreview()">
                         <i class="fas fa-undo"></i> Reset
                     </button>
-                    <button class="btn" id="btnAutoDarkMode" type="button" style="display: none;">
+                    <button class="btn" type="button" x-show="advancedMode" x-on:click="generateDarkMode()">
                         <i class="fas fa-adjust"></i> Gerar Dark Mode
                     </button>
-<button class="btn btn-secondary" id="btnCloseModal" type="button">
+<button class="btn btn-secondary" type="button" x-on:click="closeModal()">
     <i class="fas fa-times"></i> Cancelar
 </button>
-                    <button class="btn btn-primary" id="btnSaveSkin" type="submit" form="skinForm">
+                    <button class="btn btn-primary" type="submit" form="skinForm" :disabled="saving">
                         <i class="fas fa-save"></i> Salvar
                     </button>
                 </div>
@@ -430,21 +458,31 @@
         </div>
 
         <!-- Template Picker Modal -->
-        <div class="modal-overlay" id="templateModal" style="display: none;">
+        <div class="modal-overlay" id="templateModal" x-show="templateOpen">
             <div class="modal-card template-modal">
                 <div class="modal-header">
                     <h2>Escolher Template</h2>
-                    <button class="btn-icon" id="btnCloseTemplateModal">
+                    <button class="btn-icon" x-on:click="closeTemplatePicker()">
                         <i class="fas fa-times"></i>
                     </button>
                 </div>
                 <div class="modal-content">
                     <div class="template-grid" id="templateGrid">
-                        <!-- Templates serão carregados aqui -->
+                        <template x-for="template in templates" :key="template.slug">
+                            <div class="template-card" x-on:click="selectTemplate(template.slug)">
+                                <div class="template-card-name" x-text="template.name"></div>
+                                <div class="template-card-preview">
+                                    <span :style="{ background: previewColor(template.preview, '--skin-primary', '#00c2e0') }"></span>
+                                    <span :style="{ background: previewColor(template.preview, '--skin-bg-main', '#f8fafc') }"></span>
+                                    <span :style="{ background: previewColor(template.preview, '--skin-text-main', '#1e293b') }"></span>
+                                    <span :style="{ background: previewColor(template.preview, '--skin-danger', '#ef4444') }"></span>
+                                </div>
+                            </div>
+                        </template>
                     </div>
                 </div>
                 <div class="modal-footer">
-<button class="btn btn-secondary" id="btnCancelTemplate" type="button">
+<button class="btn btn-secondary" type="button" x-on:click="closeTemplatePicker()">
     Cancelar
 </button>
                 </div>
@@ -462,5 +500,6 @@
     <script src="../../shared/components/LoadingSpinner.js"></script>
     <script src="../../shared/skinLoader.js"></script>
     <script src="script.js"></script>
+    <script src="../../shared/alpine-csp.min.js"></script>
 </body>
 </html>
