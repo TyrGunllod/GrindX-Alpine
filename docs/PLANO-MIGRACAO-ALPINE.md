@@ -14,6 +14,8 @@
 - O padrão do build CSP — "lógica no script.js, só nomes no HTML" — encaixa na estrutura atual:
   os controllers sobrevivem como classes, registrados via `Alpine.data('xModule', () => new XController())`.
   O que muda: `bindEvents`/`getElementById`/`DataTable.render()` viram templates `x-for`/`x-text`/`x-model` no HTML.
+- **Payoff de segurança**: a migração torna o fix de XSS da revisão de dez/2026 (C-03, ~15 sinks de
+  `innerHTML`) permanente — `x-text` escapa por padrão e `x-html` é proibido.
 
 ## Pré-fase: criar o repo GrindX-Alpine
 
@@ -37,9 +39,14 @@
    - Registro via `Alpine.data('xModule', () => new XController())` no `script.js` de cada módulo,
      escutando `alpine:init` antes do Alpine carregar.
    - O contrato `window.grindx.controllers` deixa de ser obrigatório.
-5. **Nova ordem de scripts** (AGENTS.md e todos os `index.html`):
-   `config.js` → `app.js` → `apiService.js` → `script.js` → `alpine-csp.min.js`
-   (script.js registra o listener `alpine:init` antes do Alpine carregar).
+5. **Nova ordem de scripts** (AGENTS.md e todos os `index.html` de módulo):
+   `config.js` → `app.js` → `inactivity.js` → `constants.js` → `apiService.js` →
+   `baseController.js` → `validation.js` → `components/LoadingSpinner.js` → `script.js` →
+   `alpine-csp.min.js` (script.js registra o listener `alpine:init` antes do Alpine carregar).
+   - `baseController.js` fica **antes** do `script.js` — os controllers o estendem.
+   - `DataTable.js`/`FormField.js`/`ReusableModal.js` saem do `index.html` conforme cada módulo migra.
+   - `dashboard.html` tem includes próprios além dessa ordem (`skinLoader.js`,
+     `notificationBridge.js`, `mensagensWidget.js`, `serverLogout.js`) — mantê-los.
 6. CSP do nginx: **intocada** (`'self'` cobre o arquivo vendored).
 
 ## Fase 1 — Piloto: módulo `auditoria` (~½ dia)
@@ -47,6 +54,8 @@
 Menor módulo com tabela real (147 linhas). Valida o padrão completo:
 `x-for` na tabela, paginação via métodos, `DataTable` → template, badge, auth.
 **Aprovação visual antes de espalhar o padrão para os demais.**
+QA no dev server (containers/nginx fora de uso, sem CSP) — o build CSP quebra sozinho em runtime
+com expressões não suportadas, e o assert do vendor (Fase 0) cobre o resto. Detalhes na spec.
 
 ## Fase 2 — Migrar todos os módulos padrão (~4-5 dias)
 
@@ -69,10 +78,15 @@ Por linhas (maior → menor):
 `apiService.js`, `inactivity.js`, `skinLoader.js`, `serverLogout.js`, `notificationBridge.js`,
 `mensagensWidget.js`, `validation.js`, `constants.js`, `config.js`, `widget/widget.js`.
 
-**Sobrevive**: `LoadingSpinner.toast` (usado pelos toasts do BaseController).
+**Sobrevive**: `LoadingSpinner.toast` (usado pelos toasts do BaseController) — no fim da fase,
+`components/LoadingSpinner.js` muda para `shared/LoadingSpinner.js` e a pasta `components/` some inteira.
 
-**Deletar no fim da fase**: `DataTable`, `FormField`, `ReusableModal` e a pasta `components/`
-(nenhum consumidor externo a preservar — repo antigo congelado).
+**Deletar no fim da fase**: `DataTable`, `FormField`, `ReusableModal` — e, **junto com a deleção**:
+- Atualizar o path do LoadingSpinner no `STATIC_ASSETS` do `sw.js` e remover
+  `ReusableModal.js`/`FormField.js` da lista — `cache.addAll` falha de forma atômica se um asset 404.
+- Bump `CACHE` de novo (`grindx-v9` → `grindx-v10`).
+- Ajustar o `src` do LoadingSpinner nos `index.html` restantes (nenhum consumidor externo a
+  preservar — repo antigo congelado).
 
 **Fluxo por módulo** (sempre o mesmo):
 - Controller perde `bindEvents`/`getElementById`/`DataTable.render`; estado vira propriedades reativas.
@@ -132,8 +146,10 @@ e importados no GrindX-Alpine via fluxo de atualização/importação — não h
 - **Reatividade sobre instâncias de classe**: o Alpine envolve a instância em proxy reativo —
   getters como `token` (que leem `window.grindx.session`) funcionam, mas validar no piloto.
 - **PWA cache**: usuários só recebem os assets novos após o bump do `CACHE` (fase 0).
-- **Dois padrões coexistem** temporariamente nos 3 módulos externos até serem refeitos — aceito
-  (repo antigo congelado).
+- **Dois padrões coexistem** nos 3 módulos externos: o deploy antigo segue no ar (intacto)
+  enquanto os módulos refeitos com a skill nova são importados, testados separadamente e
+  aprovados no deploy novo — só então o antigo é desligado. A deleção dos `components/` no fim
+  da Fase 2 é segura porque o deploy novo nunca serve módulos externos no padrão antigo.
 
 ## Pendências de decisão na execução
 
