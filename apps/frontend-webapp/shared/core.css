@@ -258,6 +258,11 @@ input, select, textarea, button, a, .nav-link, .nav-dropdown-item,
     border: 0;
 }
 
+/* Alpine.js: evita flash de template antes do Alpine hidratar */
+[x-cloak] {
+    display: none !important;
+}
+
 /* Responsive Grid (Mobile First) */
 .grid {
     display: grid;
