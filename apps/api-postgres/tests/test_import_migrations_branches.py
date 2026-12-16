@@ -241,9 +241,7 @@ def test_copy_migration_label_nenhuma_quando_branch_aplicada(api_env, monkeypatc
 
 def test_copy_migration_preserva_legado_com_down_union(api_env, monkeypatch):
     """down_revision com anotação Union[...] (estilo interozone) precisa ser lido."""
-    monkeypatch.setattr(
-        im, "_get_db_revisions", lambda: {NATIVE_REVISION, "103u"}
-    )
+    monkeypatch.setattr(im, "_get_db_revisions", lambda: {NATIVE_REVISION, "103u"})
     v = api_env["versions"]
     (v / "100_criar_tabela_pop_docs.py").write_text(
         'revision: str = "100"\ndown_revision: str | None = "023a4c5d6e7f"\npop_docs\n',
@@ -273,7 +271,10 @@ def test_copy_migration_preserva_legado_com_down_union(api_env, monkeypatch):
     # a cadeia do 103u depende de 101 e 100 → protegidas, nunca arquivadas
     assert (v / "100_criar_tabela_pop_docs.py").exists()
     assert (v / "101_add_secoes.py").exists()
-    assert (_module_versions(api_env["api_dir"], "pop_docs") / "104_criar_tabela_pop_docs.py").exists()
+    assert (
+        _module_versions(api_env["api_dir"], "pop_docs")
+        / "104_criar_tabela_pop_docs.py"
+    ).exists()
 
 
 def test_revision_of_aceita_anotacao_union(api_env):

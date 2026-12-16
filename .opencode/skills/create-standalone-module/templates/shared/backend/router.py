@@ -8,7 +8,16 @@ from app.modules.{module_name}.repositories.{module_name}_repository import {ent
 
 try:
     from app.database import get_db
-    from app.auth.dependencies import get_current_user as _auth_dependency
+
+    try:
+        from app.auth.dependencies import (
+            get_current_user as _auth_dependency,
+        )
+    except ImportError:
+        # API sem autenticação própria (ex.: api-sqlserver, pública)
+        def _auth_dependency():
+            return None
+
     _grindx_mode = True
 except ImportError:
     from app.core.database_protheus import get_db_protheus as get_db
