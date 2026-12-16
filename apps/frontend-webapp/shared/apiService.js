@@ -176,6 +176,11 @@
                 if (endpoint === '/auth/token' || endpoint === '/auth/refresh') {
                     return parseResponse(response);
                 }
+                // 401 sem token = visitante anônimo (tela de login): erro normal,
+                // sem clear/redirect — senão a própria index.html entra em loop.
+                if (!requestHeaders.Authorization) {
+                    return parseResponse(response);
+                }
                 if (options._retried || !(await refreshTokens())) {
                     return handleAuthFailure();
                 }

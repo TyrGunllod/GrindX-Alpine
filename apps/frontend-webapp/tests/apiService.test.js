@@ -318,3 +318,15 @@ test('refresh em voo não ressuscita sessão encerrada', async (t) => {
     assert.equal(state.access, null);
     assert.equal(state.refresh, null);
 });
+
+test('401 sem token (anônimo na tela de login) é erro normal — sem clear nem redirect', async () => {
+    const { win, state } = makeWin({
+        tokens: { access: null, refresh: null },
+        responses: [jsonResponse(401, { detail: 'Not authenticated' })],
+    });
+    const api = createApiService(win);
+
+    await assert.rejects(() => api.get('/themes/active'));
+    assert.equal(state.cleared, false, 'sessão não deve ser limpa — não havia sessão');
+    assert.equal(win.top.location.href, '', 'não deve redirecionar a tela de login');
+});
