@@ -12,7 +12,9 @@ const assert = require('node:assert/strict');
 const ROOT = path.join(__dirname, '..', '..');
 
 /** Módulos migrados na Fase 2 — cada task acrescenta a sua entrada aqui. */
-const MIGRATED = [];
+const MIGRATED = [
+    { name: 'admin-skins', data: 'xAdminSkins' },
+];
 
 /**
  * Carrega `modules/<name>/script.js` (ou path explícito), dispara o listener
@@ -26,6 +28,7 @@ function loadModuleController({ name, scriptPath, data }, winOverrides = {}) {
     const win = Object.assign({
         grindx: {
             controllers: { BaseController: class {} },
+            config: { API_BASE_URL: '' },
             api: { get: async () => ({ items: [], total: 0, total_pages: 0, page: 1 }) },
         },
     }, winOverrides);
