@@ -23,3 +23,10 @@ test('token reflete o token atual, não um snapshot do construtor', () => {
     current = 'a2';
     assert.equal(controller.token, 'a2');
 });
+
+test('ponte: window.grindx.controllers.BaseController permanece registrado até o fim da Fase 2', () => {
+    const win = { grindx: { session: { getToken: () => 'x' } } };
+    const BaseController = loadBaseController(win);
+    assert.equal(typeof BaseController, 'function');
+    assert.equal(win.grindx.controllers.BaseController, BaseController);
+});

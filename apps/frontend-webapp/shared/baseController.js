@@ -1,5 +1,11 @@
 /**
- * Shared controller base class.
+ * Shared controller base class — contrato Alpine (Fase 0 da migração, ver spec 2026-12-16):
+ * - Classes filhas NÃO chamam `this.init()` no construtor: o Alpine chama `init()`
+ *   automaticamente depois de envolver a instância em proxy reativo
+ *   (registro: `Alpine.data('xModule', () => new XController())` no script.js do módulo,
+ *   escutando `alpine:init` antes do alpine-csp.min.js carregar).
+ * - O registro `window.grindx.controllers` é uma PONTE DE TRANSIÇÃO: módulos ainda não
+ *   migrados (bootstrap em DOMContentLoaded) precisam dela. Sai na limpeza do fim da Fase 2.
  */
 
 (function initBaseController() {
