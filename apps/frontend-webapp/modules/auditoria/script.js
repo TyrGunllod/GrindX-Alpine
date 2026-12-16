@@ -64,6 +64,9 @@ class AuditoriaController extends window.grindx.controllers.BaseController {
             this.logsErro = '';
         } catch (err) {
             console.error('Erro ao carregar logs de auditoria:', err);
+            // limpa as linhas: comportamento do DataTable.renderEmpty antigo —
+            // sem isso, dado obsoleto fica na tela sem feedback (o x-if de vazio não dispara)
+            this.logs = [];
             this.logsErro = 'Erro ao carregar logs de auditoria.';
         }
     }
@@ -77,6 +80,7 @@ class AuditoriaController extends window.grindx.controllers.BaseController {
             this.sessoesErro = '';
         } catch (err) {
             console.error('Erro ao carregar sessões de uso:', err);
+            this.sessoes = [];
             this.sessoesErro = 'Erro ao carregar sessões de uso.';
         }
     }
@@ -114,6 +118,7 @@ class AuditoriaController extends window.grindx.controllers.BaseController {
     }
 
     usuarioLabel(item) {
+        if (!item.user_id) return '—'; // logs de sistema (remetente NULL) não têm usuário
         return item.usuario_nome_completo || item.usuario_username || ('#' + item.user_id);
     }
 
