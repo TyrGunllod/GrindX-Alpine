@@ -68,6 +68,7 @@ logs/
 apps/api-postgres/uploads/fonts/*
 apps/api-postgres/uploads/icons/*
 apps/api-postgres/uploads/logos/*
+apps/api-postgres/uploads/mensagens/*
 !apps/api-postgres/uploads/logos/grindx_logo.png
 
 # =========================
