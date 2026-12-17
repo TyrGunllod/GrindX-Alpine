@@ -18,6 +18,6 @@ test('alpine-csp.min.js é o build CSP (sem eval/new Function), não uma página
 
 test('sw.js lista o alpine e o CACHE foi bumpado', () => {
     assert.ok(SW.includes("'/shared/alpine-csp.min.js'"));
-    assert.ok(SW.includes("const CACHE = 'grindx-v9'"));
+    assert.ok(SW.includes("const CACHE = 'grindx-v10'"));
     assert.ok(fs.existsSync(ALPINE), 'path do STATIC_ASSETS não existe em disco');
 });
