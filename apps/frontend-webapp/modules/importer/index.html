@@ -9,7 +9,7 @@
     <link rel="stylesheet" href="../../style.css">
     <link rel="stylesheet" href="style.css">
 </head>
-<body class = "module-page">
+<body class = "module-page" x-data="xImporter">
     <div class="container animate-in">
         <header class="page-header mb-8">
             <div>
@@ -20,7 +20,7 @@
                 <p class="text-muted">Instale e atualize módulos via arquivos .zip.</p>
             </div>
             <div class="actions-group" style="margin-top: var(--space-4);">
-                <button class="btn btn-primary" id="btnScan" title="Atualizar lista de módulos">
+                <button class="btn btn-primary" title="Atualizar lista de módulos" x-on:click="carregar()">
                     <i class="fas fa-sync"></i> <span class="hide-mobile">Atualizar</span>
                 </button>
             </div>
@@ -38,12 +38,36 @@
                                 <th scope="col">Ações</th>
                             </tr>
                         </thead>
-                        <tbody id="dataTableContainer">
-                            <tr>
-                                <td colspan="5" class="text-center text-muted" style="padding: 2rem;">
-                                    Clique em "Atualizar" para escanear a pasta de importação.
-                                </td>
-                            </tr>
+                        <tbody>
+                            <template x-if="loading">
+                                <tr><td colspan="5" class="text-center text-muted" style="padding: 2rem;">Carregando...</td></tr>
+                            </template>
+                            <template x-if="modulesVazias">
+                                <tr><td colspan="5" class="text-center text-muted" style="padding: 2rem;">Nenhum módulo disponível. Coloque um .zip na pasta import/ do servidor.</td></tr>
+                            </template>
+                            <template x-for="mod in modules" :key="mod.slug">
+                                <tr class="module-row">
+                                    <td data-label="Módulo" x-text="mod.module_name"></td>
+                                    <td data-label="Versão" x-text="mod.version"></td>
+                                    <td data-label="Schema" x-text="mod.schema_name"></td>
+                                    <td data-label="Status">
+                                        <template x-if="mod.ja_importado">
+                                            <span class="badge badge-success">Importado</span>
+                                        </template>
+                                        <template x-if="!mod.ja_importado">
+                                            <span class="badge badge-info">Novo</span>
+                                        </template>
+                                    </td>
+                                    <td data-label="Ações">
+                                        <template x-if="mod.ja_importado">
+                                            <button class="btn btn-sm btn-primary" x-on:click="abrirModal('update', mod.slug)"><i class="fas fa-sync"></i> <span class="hide-mobile">Atualizar</span></button>
+                                        </template>
+                                        <template x-if="!mod.ja_importado">
+                                            <button class="btn btn-sm btn-primary" x-on:click="abrirModal('import', mod.slug)"><i class="fas fa-download"></i> <span class="hide-mobile">Importar</span></button>
+                                        </template>
+                                    </td>
+                                </tr>
+                            </template>
                         </tbody>
                     </table>
                 </div>
@@ -61,27 +85,52 @@
                         <th scope="col">Ações</th>
                     </tr>
                 </thead>
-                <tbody id="instaladosTableContainer">
-                    <tr>
-                        <td colspan="4" class="text-center text-muted" style="padding: 2rem;">
-                            Carregando módulos instalados...
-                        </td>
-                    </tr>
+                <tbody>
+                    <template x-if="loading">
+                        <tr><td colspan="4" class="text-center text-muted" style="padding: 2rem;">Carregando...</td></tr>
+                    </template>
+                    <template x-if="instaladosVazios">
+                        <tr><td colspan="4" class="text-center text-muted" style="padding: 2rem;">Nenhum módulo instalado.</td></tr>
+                    </template>
+                    <template x-for="m in instalados" :key="m.slug">
+                        <tr>
+                            <td data-label="Módulo" x-text="m.module_name || m.slug"></td>
+                            <td data-label="Versão" x-text="m.version || '-'"></td>
+                            <td data-label="API" x-text="apiLabel(m)"></td>
+                            <td data-label="Ações">
+                                <template x-if="m.pode_remover">
+                                    <button class="btn btn-sm btn-danger" x-on:click="abrirModal('remove', m.slug)"><i class="fas fa-trash"></i> Remover</button>
+                                </template>
+                                <template x-if="!m.pode_remover">
+                                    <span class="badge badge-info">Padrão</span>
+                                </template>
+                            </td>
+                        </tr>
+                    </template>
                 </tbody>
             </table>
         </div>
     </div>
 
-    <div class="modal-overlay hidden" id="importModal">
+    <div class="modal-overlay" x-show="modalOpen" x-cloak>
         <div class="modal">
             <div class="modal-header">
-                <h2 id="modalTitle">Importar Módulo</h2>
-                <button type="button" class="modal-close" id="btnModalClose">&times;</button>
+                <h2 x-text="modalTitle">Importar Módulo</h2>
+                <button type="button" class="modal-close" x-on:click="modalOpen = false">&times;</button>
             </div>
-            <div class="modal-content" id="modalBody"></div>
+            <div class="modal-content">
+                <p><strong>Módulo:</strong> <span x-text="currentSlug"></span></p>
+                <p x-text="modalMsg"></p>
+                <div class="import-log" x-show="logVisible">
+                    <div class="loading-spinner" x-show="waitingServer"></div>
+                    <template x-for="(step, i) in logSteps" :key="i">
+                        <div class="log-step" :class="step.type" :style="step.bold ? 'font-weight:bold' : ''" x-text="step.text"></div>
+                    </template>
+                </div>
+            </div>
             <div class="modal-footer">
-                <button class="btn btn-secondary" id="btnCancel">Cancelar</button>
-                <button class="btn btn-primary" id="btnConfirm">Importar</button>
+                <button class="btn btn-secondary" x-on:click="modalOpen = false">Cancelar</button>
+                <button class="btn btn-primary" x-on:click="confirmarImport()" :disabled="confirmDisabled" x-text="confirmLabel">Importar</button>
             </div>
         </div>
     </div>
@@ -91,9 +140,8 @@
     <script src="../../shared/inactivity.js"></script>
     <script src="../../shared/apiService.js"></script>
     <script src="../../shared/components/LoadingSpinner.js"></script>
-    <script src="../../shared/components/DataTable.js"></script>
-    <script src="../../shared/components/ReusableModal.js"></script>
     <script src="../../shared/baseController.js"></script>
-    <script src="script.js"></script> 
+    <script src="script.js"></script>
+    <script src="../../shared/alpine-csp.min.js"></script>
 </body>
 </html>
