@@ -74,10 +74,14 @@
             </form>
 
             <details style="margin-top: 1rem; text-align: center;">
-                <summary class="text-sm" style="cursor: pointer; color: var(--text-muted);">Configurar API</summary>
+                <summary class="text-sm" style="cursor: pointer; color: var(--text-muted);">Configurar APIs</summary>
                 <div class="form-group" style="margin-top: 0.5rem; text-align: left;">
-                    <label for="apiUrl">Endereço da API</label>
+                    <label for="apiUrl">Endereço da API principal</label>
                     <input type="url" id="apiUrl" placeholder="http://host:porta/v1" autocomplete="off">
+                    <label for="agentUrl" style="margin-top: 0.5rem;">Endereço do Agente de IA</label>
+                    <input type="url" id="agentUrl" placeholder="http://host:8003" autocomplete="off">
+                    <label for="sqlserverUrl" style="margin-top: 0.5rem;">Endereço da API SQL Server (leitura)</label>
+                    <input type="url" id="sqlserverUrl" placeholder="http://host:8001/v1" autocomplete="off">
                     <button type="button" class="btn w-full" id="btnApiSave" style="margin-top: 0.5rem;">Salvar e recarregar</button>
                 </div>
             </details>
@@ -125,19 +129,29 @@
     <script src="script.js"></script>
     <script>
         (function () {
-            const input = document.getElementById('apiUrl');
-            const saved = localStorage.getItem('grindx_api_url');
-            input.value = saved || (window.GRINDX_CONFIG ? window.GRINDX_CONFIG.API_BASE_URL : '');
+            // Três APIs configuráveis: principal (8002), agente (8003) e leitura (8001).
+            const fields = [
+                { input: 'apiUrl', key: 'grindx_api_url', prop: 'API_BASE_URL' },
+                { input: 'agentUrl', key: 'grindx_agent_url', prop: 'AGENT_BASE_URL' },
+                { input: 'sqlserverUrl', key: 'grindx_sqlserver_url', prop: 'SQLSERVER_BASE_URL' },
+            ];
+            fields.forEach(function (f) {
+                const el = document.getElementById(f.input);
+                el.value = localStorage.getItem(f.key) || (window.GRINDX_CONFIG ? window.GRINDX_CONFIG[f.prop] : '');
+            });
             document.getElementById('btnApiSave').addEventListener('click', function () {
-                const url = (input.value || '').trim().replace(/\/+$/, '');
-                try {
-                    if (url) { new URL(url); } else { throw 0; }
-                } catch (e) {
-                    input.focus();
-                    return;
+                for (const f of fields) {
+                    const el = document.getElementById(f.input);
+                    const url = (el.value || '').trim().replace(/\/+$/, '');
+                    try {
+                        if (url) { new URL(url); } else { if (f.input === 'apiUrl') throw 0; }
+                    } catch (e) {
+                        el.focus();
+                        return;
+                    }
+                    if (url) { localStorage.setItem(f.key, url); }
+                    else { localStorage.removeItem(f.key); }
                 }
-                if (url) { localStorage.setItem('grindx_api_url', url); }
-                else { localStorage.removeItem('grindx_api_url'); }
                 location.reload();
             });
         })();
