@@ -8,7 +8,7 @@
     <link rel="stylesheet" href="../../shared/core.css">
     <link rel="stylesheet" href="style.css">
 </head>
-<body class="module-page">
+<body class="module-page" x-data="xProfile">
     <div class="container animate-in">
         <div class="profile-container">
 
@@ -28,16 +28,16 @@
                     <div class="form-row">
                         <div class="form-group">
                             <label>Nome de Usuário</label>
-                            <input type="text" id="profileUsername" class="form-control" disabled>
+                            <input type="text" id="profileUsername" class="form-control" disabled x-model="profileForm.username">
                         </div>
                         <div class="form-group">
                             <label>Perfil</label>
-                            <input type="text" id="profileRole" class="form-control" disabled>
+                            <input type="text" id="profileRole" class="form-control" disabled x-model="profileForm.role">
                         </div>
                     </div>
                     <div class="form-group">
                         <label>Nome Completo</label>
-                        <input type="text" id="profileName" class="form-control" disabled>
+                        <input type="text" id="profileName" class="form-control" disabled x-model="profileForm.nome_completo">
                     </div>
 
                     <hr class="field-divider">
@@ -45,32 +45,33 @@
                     <div class="form-row form-row-3">
                         <div class="form-group">
                             <label for="profileCodigo">Código</label>
-                            <input type="text" id="profileCodigo" class="form-control">
+                            <input type="text" id="profileCodigo" class="form-control" x-model="profileForm.codigo">
                         </div>
                         <div class="form-group">
                             <label for="profileCbo">C.B.O</label>
                             <div class="input-with-btn">
-                                <input type="text" id="profileCbo" class="form-control">
-                                <button type="button" class="btn btn-sm btn-outline search-btn" id="searchCboBtn" title="Buscar CBO"><i class="fas fa-search"></i></button>
+                                <input type="text" id="profileCbo" class="form-control" x-model="profileForm.cbo" x-on:blur="lookupCbo()">
+                                <button type="button" class="btn btn-sm btn-outline search-btn" title="Buscar CBO" x-on:click="lookupCbo()"><i class="fas fa-search"></i></button>
                             </div>
                         </div>
                         <div class="form-group">
                             <label for="profileSalario">Salário Base</label>
-                            <input type="text" id="profileSalario" class="form-control" inputmode="decimal">
+                            <input type="text" id="profileSalario" class="form-control" inputmode="decimal"
+                                   x-model="profileForm.salario" x-on:focus="maskFocus('salario')" x-on:blur="maskBlur('salario')">
                         </div>
                     </div>
                     <div class="form-group">
                         <label for="profileDepartamento">Departamento</label>
-                        <input type="text" id="profileDepartamento" class="form-control">
+                        <input type="text" id="profileDepartamento" class="form-control" x-model="profileForm.departamento">
                     </div>
                     <div class="form-row form-row-cargo-class">
                         <div class="form-group form-group-cargo">
                             <label for="profileCargo">Cargo</label>
-                            <input type="text" id="profileCargo" class="form-control" readonly>
+                            <input type="text" id="profileCargo" class="form-control" readonly x-model="profileForm.cargo">
                         </div>
                         <div class="form-group form-group-class">
                             <label for="profileClassificacao">Classificação</label>
-                            <select id="profileClassificacao" class="form-control">
+                            <select id="profileClassificacao" class="form-control" x-model="profileForm.classificacao">
                                 <option value="">Selecione...</option>
                                 <option value="Junior">Junior</option>
                                 <option value="Pleno">Pleno</option>
@@ -86,70 +87,75 @@
                     <div class="form-row">
                         <div class="form-group">
                             <label for="profileCpf">CPF</label>
-                            <input type="text" id="profileCpf" class="form-control" maxlength="14" inputmode="numeric">
+                            <input type="text" id="profileCpf" class="form-control" maxlength="14" inputmode="numeric"
+                                   x-model="profileForm.cpf" x-on:focus="maskFocus('cpf')" x-on:blur="maskBlur('cpf')">
                         </div>
                         <div class="form-group">
                             <label for="profileRg">RG</label>
-                            <input type="text" id="profileRg" class="form-control" maxlength="12" inputmode="numeric">
+                            <input type="text" id="profileRg" class="form-control" maxlength="12" inputmode="numeric"
+                                   x-model="profileForm.rg" x-on:focus="maskFocus('rg')" x-on:blur="maskBlur('rg')">
                         </div>
                     </div>
                     <div class="form-row form-row-addr">
                         <div class="form-group form-group-grow">
                             <label for="profileEndereco">Endereço</label>
-                            <input type="text" id="profileEndereco" class="form-control" readonly>
+                            <input type="text" id="profileEndereco" class="form-control" readonly x-model="profileForm.endereco">
                         </div>
                         <div class="form-group form-group-sm">
                             <label for="profileNumero">Nº</label>
-                            <input type="text" id="profileNumero" class="form-control" maxlength="6">
+                            <input type="text" id="profileNumero" class="form-control" maxlength="6" x-model="profileForm.numero">
                         </div>
                         <div class="form-group form-group-cep">
                             <label for="profileCep">CEP</label>
                             <div class="input-with-btn">
-                                <input type="text" id="profileCep" class="form-control" maxlength="9" inputmode="numeric">
-                                <button type="button" class="btn btn-sm btn-outline search-btn" id="searchCepBtn" title="Buscar CEP"><i class="fas fa-search"></i></button>
+                                <input type="text" id="profileCep" class="form-control" maxlength="9" inputmode="numeric"
+                                       x-model="profileForm.cep" x-on:focus="maskFocus('cep')" x-on:blur="maskBlur('cep')">
+                                <button type="button" class="btn btn-sm btn-outline search-btn" title="Buscar CEP" x-on:click="lookupCep()"><i class="fas fa-search"></i></button>
                             </div>
                         </div>
                     </div>
                     <div class="form-row form-row-addr">
                         <div class="form-group form-group-bairro">
                             <label for="profileBairro">Bairro</label>
-                            <input type="text" id="profileBairro" class="form-control" readonly>
+                            <input type="text" id="profileBairro" class="form-control" readonly x-model="profileForm.bairro">
                         </div>
                         <div class="form-group form-group-cidade">
                             <label for="profileCidade">Cidade</label>
-                            <input type="text" id="profileCidade" class="form-control" readonly>
+                            <input type="text" id="profileCidade" class="form-control" readonly x-model="profileForm.cidade">
                         </div>
                         <div class="form-group form-group-uf">
                             <label for="profileUf">UF</label>
-                            <input type="text" id="profileUf" class="form-control" maxlength="2" readonly>
+                            <input type="text" id="profileUf" class="form-control" maxlength="2" readonly x-model="profileForm.uf">
                         </div>
                     </div>
                     <div class="form-row">
                         <div class="form-group">
                             <label for="profileTelefone">Telefone</label>
-                            <input type="text" id="profileTelefone" class="form-control" maxlength="14" inputmode="numeric">
+                            <input type="text" id="profileTelefone" class="form-control" maxlength="14" inputmode="numeric"
+                                   x-model="profileForm.telefone" x-on:focus="maskFocus('telefone')" x-on:blur="maskBlur('telefone')">
                         </div>
                         <div class="form-group">
                             <label for="profileCelular">Celular</label>
-                            <input type="text" id="profileCelular" class="form-control" maxlength="15" inputmode="numeric">
+                            <input type="text" id="profileCelular" class="form-control" maxlength="15" inputmode="numeric"
+                                   x-model="profileForm.celular" x-on:focus="maskFocus('celular')" x-on:blur="maskBlur('celular')">
                         </div>
                     </div>
                     <div class="form-group">
                         <label for="profileEmail">E-mail</label>
-                        <input type="email" id="profileEmail" class="form-control" required>
-                        <span class="field-error" id="emailError" style="display:none;"></span>
+                        <input type="email" id="profileEmail" class="form-control" required x-model="profileForm.email">
+                        <span class="field-error" id="emailError" x-show="emailError" x-text="emailError" style="display:none;"></span>
                     </div>
                 </form>
-                <button class="btn btn-primary card-save-btn" id="saveProfileBtn"><i class="fas fa-save"></i> Salvar</button>
+                <button class="btn btn-primary card-save-btn" x-on:click="saveProfile()" :disabled="savingProfile"><i class="fas fa-save"></i> Salvar</button>
             </div>
 
             <div class="profile-card">
                 <h2><i class="fas fa-cog"></i> Configurações</h2>
                 <div class="settings-row">
-                    <button type="button" class="btn btn-outline settings-btn" id="openPasswordModalBtn">
+                    <button type="button" class="btn btn-outline settings-btn" x-on:click="passwordModalOpen = true">
                         <i class="fas fa-key"></i> Alterar Senha
                     </button>
-                    <button type="button" class="btn btn-outline settings-btn" id="openPreferencesModalBtn">
+                    <button type="button" class="btn btn-outline settings-btn" x-on:click="preferencesModalOpen = true">
                         <i class="fas fa-palette"></i> Preferências
                     </button>
                 </div>
@@ -158,7 +164,7 @@
         </div>
     </div>
 
-    <div class="modal-overlay" id="passwordModal" style="display:none">
+    <div class="modal-overlay" x-show="passwordModalOpen" x-cloak>
         <div class="modal-dialog">
             <div class="modal-header">
                 <h3><i class="fas fa-key"></i> Alterar Senha</h3>
@@ -166,26 +172,26 @@
             <div class="modal-content">
                 <div class="form-group">
                     <label for="currentPassword">Senha Atual</label>
-                    <input type="password" id="currentPassword" class="form-control" minlength="1">
+                    <input type="password" id="currentPassword" class="form-control" minlength="1" x-model="currentPassword">
                 </div>
                 <div class="form-group">
                     <label for="newPassword">Nova Senha</label>
-                    <input type="password" id="newPassword" class="form-control" minlength="6">
+                    <input type="password" id="newPassword" class="form-control" minlength="6" x-model="newPassword">
                 </div>
                 <div class="form-group">
                     <label for="confirmPassword">Confirmar Nova Senha</label>
-                    <input type="password" id="confirmPassword" class="form-control" minlength="6">
+                    <input type="password" id="confirmPassword" class="form-control" minlength="6" x-model="confirmPassword">
                 </div>
-                <span class="field-error" id="passwordError" style="display:none;"></span>
+                <span class="field-error" id="passwordError" x-show="passwordError" x-text="passwordError" style="display:none;"></span>
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-primary" id="savePasswordBtn"><i class="fas fa-save"></i> Salvar</button>
-                <button type="button" class="btn btn-outline modal-cancel" id="cancelPasswordModal">Cancelar</button>
+                <button type="button" class="btn btn-primary" x-on:click="savePassword()" :disabled="savingPassword"><i class="fas fa-save"></i> Salvar</button>
+                <button type="button" class="btn btn-outline modal-cancel" x-on:click="passwordModalOpen = false">Cancelar</button>
             </div>
         </div>
     </div>
 
-    <div class="modal-overlay" id="preferencesModal" style="display:none">
+    <div class="modal-overlay" x-show="preferencesModalOpen" x-cloak>
         <div class="modal-dialog">
             <div class="modal-header">
                 <h3><i class="fas fa-palette"></i> Preferências</h3>
@@ -194,10 +200,10 @@
                 <div class="form-group">
                     <label>Tema</label>
                     <div class="toggle-group">
-                        <button type="button" class="toggle-option" data-theme="light">
+                        <button type="button" class="toggle-option" :class="{ active: selectedTheme === 'light' }" x-on:click="selectedTheme = 'light'">
                             <i class="fas fa-sun"></i> Claro
                         </button>
-                        <button type="button" class="toggle-option" data-theme="dark">
+                        <button type="button" class="toggle-option" :class="{ active: selectedTheme === 'dark' }" x-on:click="selectedTheme = 'dark'">
                             <i class="fas fa-moon"></i> Escuro
                         </button>
                     </div>
@@ -205,10 +211,10 @@
                 <div class="form-group">
                     <label>Layout Desktop</label>
                     <div class="toggle-group" id="layoutDesktopGroup">
-                        <button type="button" class="toggle-option" data-layout="topbar">
+                        <button type="button" class="toggle-option" :class="{ active: selectedLayout === 'topbar' }" x-on:click="selectedLayout = 'topbar'">
                             <i class="fas fa-window-maximize"></i> Topbar
                         </button>
-                        <button type="button" class="toggle-option" data-layout="sidebar">
+                        <button type="button" class="toggle-option" :class="{ active: selectedLayout === 'sidebar' }" x-on:click="selectedLayout = 'sidebar'">
                             <i class="fas fa-bars"></i> Sidebar
                         </button>
                     </div>
@@ -216,10 +222,10 @@
                 <div class="form-group">
                     <label>Layout Celular / Tablet</label>
                     <div class="toggle-group" id="layoutMobileGroup">
-                        <button type="button" class="toggle-option" data-layout-mobile="topbar">
+                        <button type="button" class="toggle-option" :class="{ active: selectedMobileLayout === 'topbar' }" x-on:click="selectedMobileLayout = 'topbar'">
                             <i class="fas fa-window-maximize"></i> Topbar
                         </button>
-                        <button type="button" class="toggle-option" data-layout-mobile="sidebar">
+                        <button type="button" class="toggle-option" :class="{ active: selectedMobileLayout === 'sidebar' }" x-on:click="selectedMobileLayout = 'sidebar'">
                             <i class="fas fa-bars"></i> Sidebar
                         </button>
                     </div>
@@ -227,8 +233,8 @@
                 </div>
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-primary" id="savePreferencesBtn"><i class="fas fa-save"></i> Salvar</button>
-                <button type="button" class="btn btn-outline modal-cancel" id="cancelPreferencesModal">Cancelar</button>
+                <button type="button" class="btn btn-primary" x-on:click="savePreferences()" :disabled="savingPreferences"><i class="fas fa-save"></i> Salvar</button>
+                <button type="button" class="btn btn-outline modal-cancel" x-on:click="preferencesModalOpen = false">Cancelar</button>
             </div>
         </div>
     </div>
@@ -239,5 +245,6 @@
     <script src="../../shared/inactivity.js"></script>
     <script src="../../shared/apiService.js"></script>
     <script src="script.js"></script>
+    <script src="../../shared/alpine-csp.min.js"></script>
 </body>
 </html>
