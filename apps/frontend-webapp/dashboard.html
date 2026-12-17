@@ -228,13 +228,9 @@
          </header>
 
          <section class="content-area" id="moduleViewport" role="region" aria-live="polite">
-             <!-- Os módulos são carregados aqui -->
-             <template x-if="activeModuleUrl">
-                 <div class="iframe-zoom-wrapper" :style="zoomStyle">
-                     <iframe id="moduleFrame" class="module-iframe" :src="activeModuleUrl" x-on:load="onModuleFrameLoad()"></iframe>
-                 </div>
-             </template>
-             <div class="loader-overlay" id="moduleLoader" x-show="loading">
+             <!-- Os módulos são injetados aqui (imperativo: o build CSP proíbe
+                  expressões Alpine em elemento iframe) -->
+             <div class="loader-overlay" id="moduleLoader" style="display: none;">
                  <div class="spinner"></div>
              </div>
          </section>

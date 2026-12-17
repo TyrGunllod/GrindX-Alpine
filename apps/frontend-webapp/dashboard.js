@@ -56,9 +56,7 @@ class DashboardController extends window.grindx.controllers.BaseController {
         // Estado reativo (Alpine)
         this.abas = [];
         this.user = {};
-        this.activeModuleUrl = '';
         this.activeModuleTitle = 'Painel de Controle';
-        this.loading = false;
         this.previewBannerVisible = false;
         this.previewBannerText = '🔍 Preview da skin \'Carregando...\'';
     }
@@ -81,21 +79,6 @@ class DashboardController extends window.grindx.controllers.BaseController {
 
     get userRoleLabel() {
         return this.formatRole(this.user.role);
-    }
-
-    get zoomStyle() {
-        const z = this.zoomLevel;
-        return { width: (100 / z) + '%', height: (100 / z) + '%' };
-    }
-
-    get iframeStyle() {
-        const z = this.zoomLevel;
-        return {
-            transform: 'scale(' + z + ')',
-            width: (100 / z) + '%',
-            height: (100 / z) + '%',
-            transformOrigin: '0 0',
-        };
     }
 
     /** Itens de uma aba (filhos + módulos), ordenados por ordem. */
@@ -448,33 +431,59 @@ class DashboardController extends window.grindx.controllers.BaseController {
 
     navigateToModule(url, title) {
         if (!url) return;
-        this.loading = true;
+        this.showLoader(true);
         this.zoomLevel = 1;
-        this.activeModuleUrl = url;
-        if (title) this.activeModuleTitle = title;
-    }
 
-    /** Atalho para os templates (o module-level truncateLabel não é visível no escopo Alpine). */
-    truncate(s, n) {
-        return truncateLabel(s, n);
-    }
+        const wrapper = document.createElement('div');
+        wrapper.className = 'iframe-zoom-wrapper';
 
-    onModuleFrameLoad() {
-        this.loading = false;
-        const iframe = document.getElementById('moduleFrame');
-        this.applySkinToIframe(iframe);
+        const iframe = document.createElement('iframe');
+        iframe.className = 'module-iframe';
+        iframe.src = url;
+        iframe.onload = () => {
+            this.showLoader(false);
+            this.applySkinToIframe(iframe);
+            this.applyZoom();
+        };
+
+        wrapper.appendChild(iframe);
+        this.viewport.innerHTML = '';
+        this.viewport.appendChild(wrapper);
     }
 
     zoomIn() {
         this.zoomLevel = Math.min(2, +(this.zoomLevel + 0.1).toFixed(1));
+        this.applyZoom();
     }
 
     zoomOut() {
         this.zoomLevel = Math.max(0.3, +(this.zoomLevel - 0.1).toFixed(1));
+        this.applyZoom();
     }
 
     zoomReset() {
         this.zoomLevel = 1;
+        this.applyZoom();
+    }
+
+    applyZoom() {
+        const wrapper = this.viewport.querySelector('.iframe-zoom-wrapper');
+        if (!wrapper) return;
+        const iframe = wrapper.querySelector('iframe');
+        if (!iframe) return;
+        const w = 100 / this.zoomLevel;
+        const h = 100 / this.zoomLevel;
+        wrapper.style.width = w + '%';
+        wrapper.style.height = h + '%';
+        iframe.style.transform = 'scale(' + this.zoomLevel + ')';
+        iframe.style.width = (100 / this.zoomLevel) + '%';
+        iframe.style.height = (100 / this.zoomLevel) + '%';
+        iframe.style.transformOrigin = '0 0';
+    }
+
+    /** Atalho para os templates (o truncateLabel de módulo não é visível no escopo Alpine). */
+    truncate(s, n) {
+        return truncateLabel(s, n);
     }
 
     applySkinToIframe(iframe) {
@@ -574,13 +583,8 @@ class DashboardController extends window.grindx.controllers.BaseController {
         }
     }
 
-    toggleSidebar(isOpen) {
-        this.sidebar.classList.toggle('open', isOpen);
-        const overlay = document.getElementById('sidebarOverlay');
-        if (overlay) {
-            overlay.classList.toggle('is-visible', isOpen);
-        }
-        document.body.style.overflow = isOpen ? 'hidden' : '';
+    showLoader(show) {
+        if (this.loader) this.loader.style.display = show ? 'flex' : 'none';
     }
 
     handleSidebarOverlayClick() {
