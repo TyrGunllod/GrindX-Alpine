@@ -8,7 +8,7 @@
     <link rel="stylesheet" href="../../shared/core.css">
     <link rel="stylesheet" href="style.css">
 </head>
-<body class="module-page">
+<body class="module-page" x-data="xMensagens">
     <div class="container animate-in">
         <header class="page-header mb-8">
             <div>
@@ -18,12 +18,12 @@
                 </div>
                 <p class="text-muted">Recados internos, avisos e notificações do sistema.</p>
                 <div class="msg-header-actions" aria-label="Filtros e ações">
-                    <button class="btn btn-primary" id="novaMensagemBtn" type="button">
+                    <button class="btn btn-primary" type="button" x-on:click="abrirModal()">
                         <i class="fas fa-paper-plane"></i> Nova Mensagem
                     </button>
                     <label class="msg-select-label">
                         <span>Status</span>
-                        <select id="statusFilter" class="form-control">
+                        <select class="form-control" x-model="status" x-on:change="onFilterChange()">
                             <option value="todas">Todas</option>
                             <option value="nao_lidas">Não lidas</option>
                             <option value="lidas">Lidas</option>
@@ -32,7 +32,7 @@
                     </label>
                     <label class="msg-select-label">
                         <span>Ordenar por data</span>
-                        <select id="ordemFilter" class="form-control">
+                        <select class="form-control" x-model="ordem" x-on:change="onFilterChange()">
                             <option value="decrescente">Mais recentes primeiro</option>
                             <option value="crescente">Mais antigas primeiro</option>
                         </select>
@@ -41,83 +41,173 @@
             </div>
         </header>
 
-        <section id="listaView" aria-label="Lista de mensagens">
-            <div id="listaMensagens" class="msg-list"></div>
+        <section aria-label="Lista de mensagens" x-show="view === 'lista'">
+            <div class="msg-list">
+                <template x-if="listaErro">
+                    <div class="msg-empty" x-text="listaErro"></div>
+                </template>
+                <template x-if="listaVazia">
+                    <div class="msg-empty">Nenhuma mensagem encontrada.</div>
+                </template>
+                <template x-for="m in mensagens" :key="m.id">
+                    <article class="msg-card" :class="{ 'nao-lida': temAtividadeNaoLida(m) }" tabindex="0" role="button"
+                             :aria-label="'Abrir mensagem ' + m.titulo" x-on:click="abrirThread(m.id)">
+                        <div class="msg-card-head">
+                            <template x-if="temAtividadeNaoLida(m)">
+                                <span class="msg-nao-lida" aria-label="Não lida"><i class="fas fa-exclamation-circle" aria-hidden="true"></i></span>
+                            </template>
+                            <span class="msg-categoria" :class="catClass(m)" x-text="catClass(m)"></span>
+                            <h3 class="msg-card-title" x-text="m.titulo"></h3>
+                        </div>
+                        <div class="msg-card-meta">
+                            <span x-text="m.remetente_nome || 'Sistema'"></span>
+                            <span x-text="formatDate(m.criado_em)"></span>
+                            <template x-if="m.quantidade_respostas > 0">
+                                <span class="msg-card-replies"><i class="fas fa-reply"></i> <span x-text="m.quantidade_respostas"></span></span>
+                            </template>
+                            <template x-if="m.anexos_count > 0">
+                                <span class="msg-card-replies"><i class="fas fa-paperclip"></i> <span x-text="m.anexos_count"></span></span>
+                            </template>
+                        </div>
+                        <p class="msg-card-texto" x-text="m.texto"></p>
+                        <div class="msg-card-actions">
+                            <template x-if="m.arquivada_em">
+                                <button class="btn btn-outline btn-sm" x-on:click.stop="toggleArquivar(m)"><i class="fas fa-undo"></i> Restaurar</button>
+                            </template>
+                            <template x-if="!m.arquivada_em">
+                                <button class="btn btn-outline btn-sm" x-on:click.stop="toggleArquivar(m)"><i class="fas fa-archive"></i> Arquivar</button>
+                            </template>
+                        </div>
+                    </article>
+                </template>
+            </div>
             <footer class="msg-pagination">
-                <button class="btn btn-outline" id="listaPrev" aria-label="Página anterior">
+                <button class="btn btn-outline" x-on:click="changePage(-1)" :disabled="page <= 1" aria-label="Página anterior">
                     <i class="fas fa-chevron-left"></i> Anterior
                 </button>
-                <span class="msg-page-info" id="listaPageInfo"></span>
-                <button class="btn btn-outline" id="listaNext" aria-label="Próxima página">
+                <span class="msg-page-info" x-text="pageLabel"></span>
+                <button class="btn btn-outline" x-on:click="changePage(1)" :disabled="page >= totalPages" aria-label="Próxima página">
                     Próxima <i class="fas fa-chevron-right"></i>
                 </button>
             </footer>
         </section>
 
-        <section id="threadView" class="msg-thread" style="display: none;" aria-label="Conversa">
+        <section class="msg-thread" x-show="view === 'thread'" x-cloak aria-label="Conversa">
             <div class="msg-thread-header">
-                <button class="btn btn-outline" id="voltarBtn" type="button">
+                <button class="btn btn-outline" type="button" x-on:click="voltarLista()">
                     <i class="fas fa-arrow-left"></i> Voltar
                 </button>
-                <h2 id="threadTitulo"></h2>
+                <h2 id="threadTitulo" x-text="threadTitulo"></h2>
             </div>
-            <div id="threadMensagens" class="msg-thread-mensagens"></div>
-            <div class="msg-thread-reply">
-                <textarea id="respostaTexto" class="form-control" rows="3"
+            <div class="msg-thread-mensagens">
+                <template x-for="m in threadItens" :key="m.id">
+                    <article class="msg-thread-item" :class="{ 'nao-lida': isMensagemNaoLida(m) }">
+                        <div class="msg-card-head">
+                            <template x-if="isMensagemNaoLida(m)">
+                                <span class="msg-nao-lida" aria-label="Não lida"><i class="fas fa-exclamation-circle" aria-hidden="true"></i></span>
+                            </template>
+                            <span class="msg-categoria" :class="catClass(m)" x-text="catClass(m)"></span>
+                            <h3 class="msg-card-title" x-text="m.titulo"></h3>
+                        </div>
+                        <div class="msg-card-meta">
+                            <span x-text="m.remetente_nome || 'Sistema'"></span>
+                            <span x-text="formatDate(m.criado_em)"></span>
+                            <template x-if="isMsgPrincipal(m)">
+                                <span class="msg-card-replies">(mensagem principal)</span>
+                            </template>
+                        </div>
+                        <p class="msg-card-texto" x-text="m.texto"></p>
+                        <template x-if="m.anexos && m.anexos.length">
+                            <div class="msg-anexos-pendentes">
+                                <template x-for="a in m.anexos" :key="a.id">
+                                    <span class="msg-anexo-chip">
+                                        <i class="fas fa-paperclip"></i> <span x-text="a.nome_arquivo_original"></span>
+                                        <button type="button" :aria-label="'Baixar ' + a.nome_arquivo_original"
+                                                x-on:click="downloadAnexo(m.id, a.id, a.nome_arquivo_original)">
+                                            <i class="fas fa-download"></i>
+                                        </button>
+                                    </span>
+                                </template>
+                            </div>
+                        </template>
+                    </article>
+                </template>
+                <template x-if="threadAcaoUrl">
+                    <button class="btn btn-primary btn-sm msg-acao-btn" x-on:click="irParaAcao()">
+                        <i class="fas fa-external-link-alt"></i> Ir para a ação
+                    </button>
+                </template>
+            </div>
+            <div class="msg-thread-reply" x-show="podeResponder">
+                <textarea class="form-control" rows="3" x-model="respostaTexto"
                           placeholder="Escreva sua resposta..." aria-label="Resposta"></textarea>
                 <div class="msg-thread-reply-actions">
                     <label class="btn btn-outline msg-file-btn">
                         <i class="fas fa-paperclip"></i> Anexar
                         <input type="file" id="respostaAnexos" multiple style="display:none;">
                     </label>
-                    <button class="btn btn-primary" id="enviarRespostaBtn" type="button">
+                    <button class="btn btn-primary" type="button" x-on:click="enviarResposta()">
                         <i class="fas fa-paper-plane"></i> Responder
                     </button>
                 </div>
-                <div id="respostaArquivos" class="msg-anexos-pendentes"></div>
+                <div class="msg-anexos-pendentes">
+                    <template x-for="(f, i) in replyFiles" :key="f.name + i">
+                        <span class="msg-anexo-chip"><i class="fas fa-paperclip"></i> <span x-text="f.name"></span>
+                            <button type="button" aria-label="Remover anexo" x-on:click="removeReplyFile(i)">&times;</button>
+                        </span>
+                    </template>
+                </div>
             </div>
+            <template x-if="!podeResponder">
+                <p class="msg-sem-resposta">Esta é uma mensagem do sistema. Não é possível responder.</p>
+            </template>
         </section>
     </div>
 
     <!-- Modal Nova Mensagem -->
-    <div class="msg-modal-overlay" id="composeModal" style="display:none;" role="dialog" aria-modal="true" aria-label="Nova mensagem">
+    <div class="msg-modal-overlay" role="dialog" aria-modal="true" aria-label="Nova mensagem" x-show="composeOpen" x-cloak>
         <div class="msg-modal">
             <header class="msg-modal-header">
                 <h3>Nova Mensagem</h3>
-                <button class="btn-icon" id="fecharModalBtn" aria-label="Fechar">&times;</button>
+                <button class="btn-icon" aria-label="Fechar" x-on:click="fecharModal()">&times;</button>
             </header>
-            <form id="composeForm" class="msg-modal-body">
+            <form class="msg-modal-body" x-on:submit.prevent="enviarMensagem()">
                 <div class="form-group">
                     <label for="destinatarioSelect">Destinatário</label>
-                    <select id="destinatarioSelect" class="form-control" required></select>
+                    <select id="destinatarioSelect" class="form-control" required x-model="composeForm.destinatario_id" :disabled="composeForm.broadcast">
+                        <option value="" disabled>Selecione...</option>
+                        <template x-for="u in destinatarios" :key="u.id">
+                            <option :value="u.id" x-text="u.nome_completo || u.username"></option>
+                        </template>
+                    </select>
                 </div>
                 <div class="form-group">
                     <label for="categoriaSelect">Categoria</label>
-                    <select id="categoriaSelect" class="form-control">
-                        <option value="DIRETA">Direta</option>
-                        <option value="AVISO">Aviso</option>
-                        <option value="SISTEMA">Sistema</option>
+                    <select id="categoriaSelect" class="form-control" x-model="composeForm.categoria">
+                        <template x-for="opt in categoriaOptions" :key="opt.value">
+                            <option :value="opt.value" x-text="opt.label"></option>
+                        </template>
                     </select>
-                    <p class="text-muted msg-hint" id="categoriaHint">Apenas administradores podem enviar Avisos ou mensagens do Sistema.</p>
-                    <div class="form-group msg-broadcast-group" id="broadcastGroup" style="display:none;">
+                    <p class="text-muted msg-hint">Apenas administradores podem enviar Avisos ou mensagens do Sistema.</p>
+                    <div class="form-group msg-broadcast-group" x-show="canBroadcast">
                         <label class="msg-checkbox">
-                            <input type="checkbox" id="broadcastCheckbox">
+                            <input type="checkbox" x-model="composeForm.broadcast">
                             <span>Enviar para todos os usuários (broadcast)</span>
                         </label>
                     </div>
                 </div>
                 <div class="form-group">
                     <label for="tituloInput">Título</label>
-                    <input type="text" id="tituloInput" class="form-control" maxlength="150" required>
+                    <input type="text" id="tituloInput" class="form-control" maxlength="150" required x-model="composeForm.titulo">
                 </div>
                 <div class="form-group">
                     <label for="textoInput">Texto</label>
-                    <textarea id="textoInput" class="form-control" rows="4" required></textarea>
+                    <textarea class="form-control" rows="4" required x-model="composeForm.texto"></textarea>
                 </div>
                 <div class="form-group">
                     <label for="urlAcaoInput">URL de ação (opcional)</label>
                     <input type="text" id="urlAcaoInput" class="form-control" maxlength="255"
-                           placeholder="modules/estoque/index.html">
+                           placeholder="modules/estoque/index.html" x-model="composeForm.url_acao">
                     <p class="text-muted msg-hint">Caminho interno aberto ao clicar na mensagem.</p>
                 </div>
                 <div class="form-group">
@@ -126,12 +216,18 @@
                         <i class="fas fa-paperclip"></i> Escolher arquivos
                         <input type="file" id="composeAnexos" multiple style="display:none;">
                     </label>
-                    <div id="composeArquivos" class="msg-anexos-pendentes"></div>
+                    <div class="msg-anexos-pendentes">
+                        <template x-for="(f, i) in composeFiles" :key="f.name + i">
+                            <span class="msg-anexo-chip"><i class="fas fa-paperclip"></i> <span x-text="f.name"></span>
+                                <button type="button" aria-label="Remover anexo" x-on:click="removeComposeFile(i)">&times;</button>
+                            </span>
+                        </template>
+                    </div>
                 </div>
             </form>
             <footer class="msg-modal-footer">
-                <button class="btn btn-secondary" id="cancelarModalBtn" type="button">Cancelar</button>
-                <button class="btn btn-primary" id="enviarMensagemBtn" type="button">
+                <button class="btn btn-secondary" type="button" x-on:click="fecharModal()">Cancelar</button>
+                <button class="btn btn-primary" type="button" x-on:click="enviarMensagem()" :disabled="enviando">
                     <i class="fas fa-paper-plane"></i> Enviar
                 </button>
             </footer>
@@ -145,5 +241,6 @@
     <script src="../../shared/notificationBridge.js"></script>
     <script src="../../shared/components/LoadingSpinner.js"></script>
     <script src="script.js"></script>
+    <script src="../../shared/alpine-csp.min.js"></script>
 </body>
 </html>
