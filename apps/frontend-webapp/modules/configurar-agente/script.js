@@ -8,60 +8,61 @@ class ConfigurarAgenteController extends window.grindx.controllers.BaseControlle
     constructor() {
         super();
         this.agentUrl = (window.__GRINDX_AGENT_URL || 'http://localhost:8003').replace(/\/+$/, '');
-        this.init();
+
+        // Estado reativo (Alpine)
+        this.modules = [];
+        this.moduleSlug = '';
+        this.manuais = [];
+        this.manuaisLoading = false;
+        this.manuaisError = '';
+        this.importing = false;
     }
 
     async init() {
         if (!this.requireAuth('../../index.html')) return;
 
         this.setBadgeVersao();
-        this.bindEvents();
         await this.loadModules();
         await this.loadIndexedManuals();
     }
 
-    bindEvents() {
-        document.getElementById('importBtn').addEventListener('click', () => this.importManual());
+    // Getters — lógica de template fica no controller (build CSP)
+    get manuaisReady() {
+        return !this.manuaisLoading && !this.manuaisError;
+    }
+
+    get manuaisVazios() {
+        return this.manuaisReady && this.manuais.length === 0;
     }
 
     async loadModules() {
-        const select = document.getElementById('moduleSelect');
         try {
             const modules = await window.grindx.api.get('/portal/modules/available');
-            select.innerHTML = '<option value="">Selecione o módulo...</option>';
-            (modules || []).forEach((m) => {
-                if (!m || !m.slug) return;
-                const opt = document.createElement('option');
-                opt.value = m.slug;
-                opt.textContent = m.nome;
-                select.appendChild(opt);
-            });
+            this.modules = (modules || []).filter(m => m && m.slug);
         } catch (e) {
-            select.innerHTML = '<option value="">Erro ao carregar módulos</option>';
+            this.modules = [];
             this.toastError(e);
         }
     }
 
     async importManual() {
-        const module = document.getElementById('moduleSelect').value;
         const fileInput = document.getElementById('fileInput');
         const file = fileInput.files && fileInput.files[0];
 
-        if (!module) { this.toastWarning('Selecione o módulo do ERP.'); return; }
+        if (!this.moduleSlug) { this.toastWarning('Selecione o módulo do ERP.'); return; }
         if (!file) { this.toastWarning('Selecione o arquivo do manual.'); return; }
 
-        const btn = document.getElementById('importBtn');
-        btn.disabled = true;
+        this.importing = true;
         try {
             const content = await this.readFile(file);
-            await this.ingest(module, file.name, content);
+            await this.ingest(this.moduleSlug, file.name, content);
             this.toastSuccess('Manual "' + file.name + '" importado.');
             fileInput.value = '';
             await this.loadIndexedManuals();
         } catch (e) {
             this.toastError(e);
         } finally {
-            btn.disabled = false;
+            this.importing = false;
         }
     }
 
@@ -89,49 +90,19 @@ class ConfigurarAgenteController extends window.grindx.controllers.BaseControlle
     }
 
     async loadIndexedManuals() {
-        const tbody = document.getElementById('manuaisBody');
+        this.manuaisLoading = true;
+        this.manuaisError = '';
         try {
             const resp = await fetch(this.agentUrl + '/v1/agente/manuais');
             if (!resp.ok) throw new Error('HTTP ' + resp.status);
             const data = await resp.json();
-            this.renderIndexed(data.manuais || []);
+            this.manuais = data.manuais || [];
         } catch (e) {
-            this.renderIndexed([], 'Não foi possível conectar ao Agente de IA (porta 8003).');
+            this.manuais = [];
+            this.manuaisError = 'Não foi possível conectar ao Agente de IA (porta 8003).';
+        } finally {
+            this.manuaisLoading = false;
         }
-    }
-
-    renderIndexed(manuais, emptyMsg) {
-        const tbody = document.getElementById('manuaisBody');
-        tbody.innerHTML = '';
-        if (!manuais || !manuais.length) {
-            tbody.innerHTML = '<tr><td colspan="4" class="text-muted">' +
-                (emptyMsg || 'Nenhum manual indexado ainda.') + '</td></tr>';
-            return;
-        }
-        manuais.forEach((m) => {
-            const tr = document.createElement('tr');
-            const tdModulo = document.createElement('td');
-            tdModulo.textContent = m.module;
-            const tdArquivo = document.createElement('td');
-            tdArquivo.textContent = m.filename;
-            const tdChunks = document.createElement('td');
-            tdChunks.textContent = m.chunks;
-            const tdAcoes = document.createElement('td');
-
-            const btn = document.createElement('button');
-            btn.className = 'btn-icon danger-btn';
-            btn.title = 'Remover manual';
-            btn.setAttribute('aria-label', 'Remover manual');
-            btn.innerHTML = '<i class="fas fa-trash" aria-hidden="true"></i>';
-            btn.addEventListener('click', () => this.deleteManual(m.module, m.filename));
-            tdAcoes.appendChild(btn);
-
-            tr.appendChild(tdModulo);
-            tr.appendChild(tdArquivo);
-            tr.appendChild(tdChunks);
-            tr.appendChild(tdAcoes);
-            tbody.appendChild(tr);
-        });
     }
 
     async deleteManual(module, filename) {
@@ -149,6 +120,6 @@ class ConfigurarAgenteController extends window.grindx.controllers.BaseControlle
     }
 }
 
-document.addEventListener('DOMContentLoaded', () => {
-    window.configurarAgenteController = new ConfigurarAgenteController();
+document.addEventListener('alpine:init', () => {
+    Alpine.data('xAgente', () => new ConfigurarAgenteController());
 });
