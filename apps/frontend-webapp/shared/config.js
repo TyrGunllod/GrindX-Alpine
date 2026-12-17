@@ -17,10 +17,21 @@ const PROD_API_URL = (location.hostname.indexOf('onrender.com') !== -1)
     : null;
 
 window.GRINDX_CONFIG = {
-  // URL base da API — usa variavel injetada (window.__GRINDX_API_URL),
+  // URL base da API principal — usa variavel injetada (window.__GRINDX_API_URL),
   // depois a configurada na tela de login (localStorage) e por fim o padrao.
   API_BASE_URL: window.__GRINDX_API_URL
       || localStorage.getItem('grindx_api_url')
       || PROD_API_URL
       || `${window.location.protocol}//${window.location.hostname}:8002/v1`,
+
+  // Agente de IA (manuais do assistente) — mesmo padrao de override.
+  // Default sem /v1: o modulo configurar-agente monta os paths dele.
+  AGENT_BASE_URL: (window.__GRINDX_AGENT_URL
+      || localStorage.getItem('grindx_agent_url')
+      || `${window.location.protocol}//${window.location.hostname}:8003`).replace(/\/+$/, ''),
+
+  // API somente-leitura (SQL Server) — consumida por modulos target_api sqlserver.
+  SQLSERVER_BASE_URL: window.__GRINDX_SQLSERVER_URL
+      || localStorage.getItem('grindx_sqlserver_url')
+      || `${window.location.protocol}//${window.location.hostname}:8001/v1`,
 };

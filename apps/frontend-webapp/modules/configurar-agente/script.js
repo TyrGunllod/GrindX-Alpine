@@ -7,7 +7,7 @@
 class ConfigurarAgenteController extends window.grindx.controllers.BaseController {
     constructor() {
         super();
-        this.agentUrl = (window.__GRINDX_AGENT_URL || 'http://localhost:8003').replace(/\/+$/, '');
+        this.agentUrl = window.GRINDX_CONFIG.AGENT_BASE_URL;
 
         // Estado reativo (Alpine)
         this.modules = [];

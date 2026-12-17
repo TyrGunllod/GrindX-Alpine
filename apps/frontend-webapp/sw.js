@@ -1,4 +1,4 @@
-const CACHE = 'grindx-v11';
+const CACHE = 'grindx-v12';
 const STATIC_ASSETS = [
     '/',
     '/index.html',
