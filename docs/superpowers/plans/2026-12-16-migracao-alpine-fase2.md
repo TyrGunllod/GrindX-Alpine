@@ -18,7 +18,7 @@
 - `x-html` proibido; em atributos: sem arrow functions, template literals, globais (`Math`/`JSON`/`window`/`document`), atribuição aninhada — lógica vira getter/método.
 - **Novo (lição do review da Fase 0+1):** modais/seções criadas por string JS (`innerHTML`, template literals) **não podem conter atributos `x-*`** — Alpine não hidrata nós criados depois do load. Viram template estático no HTML com `x-if`/`x-show`.
 - **Novo:** guard do padrão nega também **template literals em atributos** e **`onclick=`/`on*=`** no HTML (extends o guard do piloto).
-- **Regra PWA (AGENTS.md):** asset do `STATIC_ASSETS` mudou → bump de `CACHE`. O bump da Fase 2 é **um só, no fim** (`grindx-v9` → `grindx-v10`, Task de limpeza) — nada entre tasks toca assets precacheados.
+- **Regra PWA (AGENTS.md):** asset do `STATIC_ASSETS` mudou → bump de `CACHE`. Aconteceu no meio da fase (dashboard.html mudou com o fix do iframe → bump extra `grindx-v10`); o bump da limpeza final é `grindx-v10` → `grindx-v11` — nada entre tasks toca assets precacheados.
 - Conventional commits, título EN, corpo PT. QA visual por módulo: **gate do Alex** (pode ser em lote a cada 2-3 módulos).
 
 ## Review Focus
@@ -27,7 +27,7 @@
 2. **`onclick`/handlers inline quebrados** (admin-skins `script.js:327,363` interpolava `template.slug` em `onclick` — quebra de atributo) → viram `x-on:click`; guard nega `onclick=` no HTML migrado.
 3. **Bootstrap imperativo remanescente** (`DOMContentLoaded`, `this.init()` no construtor, includes de `components/` além de LoadingSpinner) → guard por módulo.
 4. **Ponte removida antes da hora** (algum módulo ainda dependendo de `window.grindx.controllers`) → Task de limpeza só roda com a lista de módulos do guard completa (10/10); teste da ponte (`baseController.test.js`) atualizado por último.
-5. **Pre-cache obsoleto** (`cache.addAll` atômico; assets mudados sem bump) → na limpeza, teste do vendor estendido: `CACHE = 'grindx-v10'` + todos os paths do `STATIC_ASSETS` existem em disco.
+5. **Pre-cache obsoleto** (`cache.addAll` atômico; assets mudados sem bump) → na limpeza, teste do vendor estendido: `CACHE = 'grindx-v11'` + todos os paths do `STATIC_ASSETS` existem em disco.
 
 ---
 
@@ -136,11 +136,11 @@ Referência: `modules/auditoria/` e `tests/alpinePattern.test.js`. Para cada mó
 
 **Interfaces:**
 - Consumes: guard com 10/10 módulos (Tasks 1-10 completas).
-- Produces: pasta `components/` inexistente; ponte `window.grindx.controllers` removida; `CACHE = 'grindx-v10'`.
+- Produces: pasta `components/` inexistente; ponte `window.grindx.controllers` removida; `CACHE = 'grindx-v11'`.
 
-- [ ] **Step 1 (RED):** estender o teste do vendor — `CACHE = 'grindx-v10'` + nenhum path do `STATIC_ASSETS` aponta para `components/` + `shared/LoadingSpinner.js` existe em disco. FAIL.
+- [ ] **Step 1 (RED):** estender o teste do vendor — `CACHE = 'grindx-v11'` + nenhum path do `STATIC_ASSETS` aponta para `components/` + `shared/LoadingSpinner.js` existe em disco. FAIL.
 - [ ] **Step 2:** mover `components/LoadingSpinner.js` → `shared/LoadingSpinner.js`; deletar `DataTable.js`, `FormField.js`, `ReusableModal.js` e a pasta `components/`.
-- [ ] **Step 3:** `sw.js` — atualizar path do LoadingSpinner, remover `ReusableModal.js`/`FormField.js`, bump `grindx-v9` → `grindx-v10`.
+- [ ] **Step 3:** `sw.js` — atualizar path do LoadingSpinner, remover `ReusableModal.js`/`FormField.js`, bump `grindx-v10` → `grindx-v11`.
 - [ ] **Step 4:** ajustar o `src` do LoadingSpinner em todos os `index.html`/`dashboard.html` (grep garante: nenhum `components/` restante).
 - [ ] **Step 5:** remover a ponte — `baseController.js` para de registrar `window.grindx.controllers`; atualizar o comentário de contrato (ponte saiu) e o teste de `baseController.test.js` (o teste da ponte vira teste de ausência: `win.grindx.controllers` não é mais registrado). Guard 10/10 confirma que nada mais a consome.
 - [ ] **Step 6:** AGENTS.md — "Módulo migrado: auditoria" → "todos os módulos base migrados"; ponte marcada como removida.
