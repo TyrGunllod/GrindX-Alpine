@@ -14,6 +14,7 @@ const ROOT = path.join(__dirname, '..', '..');
 /** Módulos migrados na Fase 2 — cada task acrescenta a sua entrada aqui. */
 const MIGRATED = [
     { name: 'admin-skins', data: 'xAdminSkins' },
+    { name: 'dashboard', scriptPath: 'dashboard.js', htmlPath: 'dashboard.html', data: 'xDashboard' },
 ];
 
 /**

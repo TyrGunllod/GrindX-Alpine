@@ -1,6 +1,15 @@
 /**
  * DASHBOARD CONTROLLER - GrindX (Versão Dinâmica)
  * Gerencia a navegação baseada na estrutura vinda da API.
+ *
+ * Padrão Alpine CSP: dados (menu, usuário, iframe, título, zoom, loader) são
+ * reativos; a coreografia de UI (dropdowns, hover timers, toggles de classe,
+ * banner, listeners de postMessage) fica imperativa por DELEGAÇÃO em
+ * contêineres estáticos — nós criados por x-for não recebem listeners
+ * individuais nem atributos x-* de string.
+ *
+ * window.dashboard continua exposto (widget/widget.js lê user e chama
+ * navigateToModule) — a factory do Alpine atribui a instância ao global.
  */
 
 function debounce(fn, ms) {
@@ -28,6 +37,10 @@ function scheduleClose(el, closeFn) {
   }, DROPDOWN_CLOSE_DELAY_MS);
 }
 
+function truncateLabel(s, n) {
+  return s && s.length > n ? s.substring(0, n) + '...' : s;
+}
+
 class DashboardController extends window.grindx.controllers.BaseController {
     constructor() {
         super();
@@ -40,7 +53,14 @@ class DashboardController extends window.grindx.controllers.BaseController {
         this.currentLayout = 'topbar';
         this.zoomLevel = 1;
 
-        this.init();
+        // Estado reativo (Alpine)
+        this.abas = [];
+        this.user = {};
+        this.activeModuleUrl = '';
+        this.activeModuleTitle = 'Painel de Controle';
+        this.loading = false;
+        this.previewBannerVisible = false;
+        this.previewBannerText = '🔍 Preview da skin \'Carregando...\'';
     }
 
     async init() {
@@ -54,6 +74,56 @@ class DashboardController extends window.grindx.controllers.BaseController {
         this.loadCompanySkin();
     }
 
+    // Getters — lógica de template fica no controller (build CSP)
+    get userDisplayName() {
+        return this.getUserDisplayName(this.user);
+    }
+
+    get userRoleLabel() {
+        return this.formatRole(this.user.role);
+    }
+
+    get zoomStyle() {
+        const z = this.zoomLevel;
+        return { width: (100 / z) + '%', height: (100 / z) + '%' };
+    }
+
+    get iframeStyle() {
+        const z = this.zoomLevel;
+        return {
+            transform: 'scale(' + z + ')',
+            width: (100 / z) + '%',
+            height: (100 / z) + '%',
+            transformOrigin: '0 0',
+        };
+    }
+
+    /** Itens de uma aba (filhos + módulos), ordenados por ordem. */
+    sortedItems(aba) {
+        return [
+            ...(aba.children || []).map(c => ({ ...c, _tipo: 'aba' })),
+            ...(aba.modulos || []).map(m => ({ ...m, _tipo: 'modulo' }))
+        ].sort((a, b) => (a.ordem ?? 0) - (b.ordem ?? 0));
+    }
+
+    /** Primeiro módulo navegável do menu (para a view inicial). */
+    findFirstModule(abas) {
+        for (const aba of abas) {
+            for (const item of this.sortedItems(aba)) {
+                if (item._tipo === 'modulo' && item.url) {
+                    return { url: item.url, title: truncateLabel(item.nome, 30) };
+                }
+                if (item._tipo === 'aba') {
+                    const firstMod = (item.modulos || []).sort((a, b) => (a.ordem ?? 0) - (b.ordem ?? 0))[0];
+                    if (firstMod && firstMod.url) {
+                        return { url: firstMod.url, title: truncateLabel(firstMod.nome, 30) };
+                    }
+                }
+            }
+        }
+        return null;
+    }
+
     _refreshMensagensAposLogin() {
         const tryRefresh = () => {
             if (window.grindx.mensagens && typeof window.grindx.mensagens.refresh === 'function') {
@@ -63,7 +133,7 @@ class DashboardController extends window.grindx.controllers.BaseController {
             return false;
         };
         if (tryRefresh()) return;
-        // Widget ainda não inicializou (race no DOMContentLoaded) — tenta até ficar pronto
+        // Widget ainda não inicializou (race no boot do widget) — tenta até ficar pronto
         let tries = 0;
         const timer = setInterval(() => {
             tries++;
@@ -84,7 +154,6 @@ class DashboardController extends window.grindx.controllers.BaseController {
             ...this.getStoredUserProfile()
         };
         this.user = user;
-        this.updateUserUI(user);
         this._applyLayoutForDevice();
     }
 
@@ -96,7 +165,6 @@ class DashboardController extends window.grindx.controllers.BaseController {
 
             this.user = { ...this.user, ...profile };
             window.grindx.session.setUserProfile(profile);
-            this.updateUserUI(this.user);
             if (profile.theme_preference) {
                 window.grindx.theme.syncFromProfile(profile.theme_preference);
             }
@@ -110,92 +178,180 @@ class DashboardController extends window.grindx.controllers.BaseController {
         }
     }
 
-        setupEvents() {
-            document.getElementById('openSidebar')?.addEventListener('click', () => this.toggleSidebar(true));
-            document.getElementById('closeSidebar')?.addEventListener('click', () => this.toggleSidebar(false));
-            document.getElementById('sidebarOverlay')?.addEventListener('click', () => this.handleSidebarOverlayClick());
-            window.addEventListener('resize', debounce(() => this.handleSidebarResize(), 150));
-            window.addEventListener('resize', debounce(() => this._applyLayoutForDevice(), 300));
-            this.mainNav.addEventListener('click', (e) => this.handleNavigation(e));
+    setupEvents() {
+        document.getElementById('openSidebar')?.addEventListener('click', () => this.toggleSidebar(true));
+        document.getElementById('closeSidebar')?.addEventListener('click', () => this.toggleSidebar(false));
+        document.getElementById('sidebarOverlay')?.addEventListener('click', () => this.handleSidebarOverlayClick());
+        window.addEventListener('resize', debounce(() => this.handleSidebarResize(), 150));
+        window.addEventListener('resize', debounce(() => this._applyLayoutForDevice(), 300));
+        this.mainNav.addEventListener('click', (e) => this.handleNavigation(e));
+        this.topbarNav.addEventListener('click', (e) => this.handleTopbarNavClick(e));
 
-            document.getElementById('toggleCollapse')?.addEventListener('click', () => this.toggleSidebarCollapse());
+        document.getElementById('toggleCollapse')?.addEventListener('click', () => this.toggleSidebarCollapse());
 
-            document.addEventListener('keydown', (e) => {
-                if (e.key === 'PageUp') { e.preventDefault(); this.zoomIn(); }
-                else if (e.key === 'PageDown') { e.preventDefault(); this.zoomOut(); }
-                else if (e.key === 'Home') { e.preventDefault(); this.zoomReset(); }
-            });
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'PageUp') { e.preventDefault(); this.zoomIn(); }
+            else if (e.key === 'PageDown') { e.preventDefault(); this.zoomOut(); }
+            else if (e.key === 'Home') { e.preventDefault(); this.zoomReset(); }
+        });
 
-            // Preview banner events
-            document.getElementById('applyPermanentBtn')?.addEventListener('click', () => this.applyPreviewSkinPermanently());
-            document.getElementById('closePreviewBtn')?.addEventListener('click', () => {
-                this.hideSkinPreviewBanner();
-                window.skinLoader.exitPreviewMode();
-                const companyId = this.user?.company_id;
-                if (companyId && window.skinLoader) {
-                    window.skinLoader.load(parseInt(companyId));
+        // Preview banner events
+        document.getElementById('applyPermanentBtn')?.addEventListener('click', () => this.applyPreviewSkinPermanently());
+        document.getElementById('closePreviewBtn')?.addEventListener('click', () => {
+            this.hideSkinPreviewBanner();
+            window.skinLoader.exitPreviewMode();
+            const companyId = this.user?.company_id;
+            if (companyId && window.skinLoader) {
+                window.skinLoader.load(parseInt(companyId));
+            }
+        });
+
+        window.addEventListener('message', (e) => {
+            if (e.data === 'sidebar-update') this.loadDynamicMenu();
+            if (e.data === 'profile-saved') this.loadCurrentUserProfile();
+            if (e.data === 'layout-changed') this._applyLayoutForDevice();
+            if (e.data === 'layout-mobile-changed') this._applyLayoutForDevice();
+            if (e.data && e.data.type === 'grindx:mensagens-atualizar') {
+                if (window.grindx.mensagens && typeof window.grindx.mensagens.refresh === 'function') {
+                    window.grindx.mensagens.refresh();
                 }
-            });
-
-            window.addEventListener('message', (e) => {
-                if (e.data === 'sidebar-update') this.loadDynamicMenu();
-                if (e.data === 'profile-saved') this.loadCurrentUserProfile();
-                if (e.data === 'layout-changed') this._applyLayoutForDevice();
-                if (e.data === 'layout-mobile-changed') this._applyLayoutForDevice();
-                if (e.data && e.data.type === 'grindx:mensagens-atualizar') {
-                    if (window.grindx.mensagens && typeof window.grindx.mensagens.refresh === 'function') {
-                        window.grindx.mensagens.refresh();
-                    }
+            }
+            if (e.data && e.data.type === 'grindx:navegar' && typeof e.data.url === 'string') {
+                if (this.isInternalPath(e.data.url)) {
+                    this.navigateToModule(e.data.url);
                 }
-                if (e.data && e.data.type === 'grindx:navegar' && typeof e.data.url === 'string') {
-                    if (this.isInternalPath(e.data.url)) {
-                        this.navigateToModule(e.data.url);
-                    }
-                }
-            });
+            }
+        });
 
-            // Logo click handlers using event delegation
-            document.addEventListener('click', (e) => {
-                const logo = e.target.closest('.logo-clickable');
-                if (logo) {
-                    e.stopPropagation();
-                    logo.classList.toggle('open');
-                } else {
-                    document.querySelectorAll('.logo-clickable.open').forEach(el => {
-                        el.classList.remove('open');
-                    });
-                }
-            });
+        // Logo click handlers using event delegation
+        document.addEventListener('click', (e) => {
+            const logo = e.target.closest('.logo-clickable');
+            if (logo) {
+                e.stopPropagation();
+                logo.classList.toggle('open');
+            } else {
+                document.querySelectorAll('.logo-clickable.open').forEach(el => {
+                    el.classList.remove('open');
+                });
+            }
+        });
 
-            // Fecha o dropdown ao mover o mouse para fora do botao/aba (com tolerancia de tempo)
-            document.querySelectorAll('.logo-clickable').forEach(logo => {
-                logo.addEventListener('mouseenter', () => cancelClose(logo));
-                logo.addEventListener('mouseleave', () => scheduleClose(logo, () => logo.classList.remove('open')));
-            });
+        // Fecha o dropdown ao mover o mouse para fora do botao/aba (com tolerancia de tempo)
+        document.querySelectorAll('.logo-clickable').forEach(logo => {
+            logo.addEventListener('mouseenter', () => cancelClose(logo));
+            logo.addEventListener('mouseleave', () => scheduleClose(logo, () => logo.classList.remove('open')));
+        });
 
-            document.querySelectorAll('[data-profile="true"]').forEach(btn => {
-                btn.addEventListener('click', (e) => {
-                    e.stopPropagation();
-                    this.loadProfileModule();
-                    document.querySelectorAll('.logo-clickable.open').forEach(el => {
-                        el.classList.remove('open');
-                    });
+        document.querySelectorAll('[data-profile="true"]').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                this.loadProfileModule();
+                document.querySelectorAll('.logo-clickable.open').forEach(el => {
+                    el.classList.remove('open');
                 });
             });
+        });
 
-            document.querySelectorAll('[data-mensagens="true"]').forEach((btn) => {
-                btn.addEventListener('click', (e) => {
-                    e.stopPropagation();
-                    this.navigateToModule('modules/mensagens/index.html');
-                    document.querySelectorAll('.logo-clickable.open').forEach((el) => {
-                        el.classList.remove('open');
-                    });
+        document.querySelectorAll('[data-mensagens="true"]').forEach((btn) => {
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                this.navigateToModule('modules/mensagens/index.html', 'Mensagens');
+                document.querySelectorAll('.logo-clickable.open').forEach((el) => {
+                    el.classList.remove('open');
                 });
             });
+        });
 
-            document.getElementById('logoutBtnSidebar')?.addEventListener('click', () => this.logout());
-            document.getElementById('logoutBtnTopbar')?.addEventListener('click', () => this.logout());
+        document.getElementById('logoutBtnSidebar')?.addEventListener('click', () => this.logout());
+        document.getElementById('logoutBtnTopbar')?.addEventListener('click', () => this.logout());
+
+        this._setupTopbarHover();
+    }
+
+    /**
+     * Hover timers dos dropdowns do topbar, por delegação (os grupos são
+     * renderizados pelo x-for — mouseenter não borbulha, então usa
+     * mouseover/mouseout com closest e relatedTarget).
+     */
+    _setupTopbarHover() {
+        this.topbarNav.addEventListener('mouseover', (e) => {
+            const group = e.target.closest('.nav-group-topbar');
+            if (group) cancelClose(group);
+        });
+        this.topbarNav.addEventListener('mouseout', (e) => {
+            const group = e.target.closest('.nav-group-topbar');
+            if (group && !group.contains(e.relatedTarget)) {
+                scheduleClose(group, () => this._closeTopbarGroup(group));
+            }
+        });
+    }
+
+    _closeTopbarGroup(group) {
+        group.classList.remove('open');
+        const t = group.querySelector('.nav-group-trigger');
+        if (t) t.setAttribute('aria-expanded', 'false');
+    }
+
+    /** Cliques do topbar: trigger do grupo, subgrupo-filho e item de módulo. */
+    handleTopbarNavClick(e) {
+        const trigger = e.target.closest('.nav-group-trigger');
+        if (trigger) {
+            e.stopPropagation();
+            const group = trigger.closest('.nav-group-topbar');
+            const wasOpen = group.classList.contains('open');
+            this.topbarNav.querySelectorAll('.nav-group-topbar').forEach(g => {
+                this._closeTopbarGroup(g);
+            });
+            if (!wasOpen) {
+                this._positionDropdown(trigger, group.querySelector('.nav-dropdown'));
+                group.classList.add('open');
+                trigger.setAttribute('aria-expanded', 'true');
+            }
+            return;
         }
+
+        const subgroupLabel = e.target.closest('.nav-dropdown-subgroup-label');
+        if (subgroupLabel) {
+            e.stopPropagation();
+            const group = subgroupLabel.closest('.nav-dropdown-subgroup');
+            if (group) group.classList.toggle('collapsed');
+            return;
+        }
+
+        const item = e.target.closest('.nav-dropdown-item[data-module]');
+        if (!item) return;
+        e.stopPropagation();
+
+        this.topbarNav.querySelectorAll('.nav-dropdown-item').forEach(i => i.classList.remove('active'));
+        item.classList.add('active');
+        document.body.dataset.activeModule = item.dataset.module || '';
+
+        this.topbarNav.querySelectorAll('.nav-group-topbar').forEach(g => g.classList.remove('has-active'));
+        item.closest('.nav-group-topbar')?.classList.add('has-active');
+
+        this.navigateToModule(item.dataset.url, truncateLabel(item.textContent.trim(), 40));
+
+        const group = item.closest('.nav-group-topbar');
+        if (group) {
+            this._closeTopbarGroup(group);
+        }
+
+        this.activeModuleTitle = item.textContent.trim();
+    }
+
+    _positionDropdown(trigger, dropdown) {
+        if (!dropdown) return;
+        const DROPDOWN_MARGIN = 8;
+        const rect = trigger.getBoundingClientRect();
+        const ddWidth = dropdown.offsetWidth || 300;
+        let left = rect.left;
+        if (left + ddWidth > window.innerWidth - DROPDOWN_MARGIN) {
+            left = window.innerWidth - ddWidth - DROPDOWN_MARGIN;
+        }
+        if (left < DROPDOWN_MARGIN) left = DROPDOWN_MARGIN;
+        dropdown.style.top = (rect.bottom + 6) + 'px';
+        dropdown.style.left = left + 'px';
+    }
 
     toggleSidebarCollapse() {
         this.sidebar.classList.toggle('collapsed');
@@ -209,217 +365,14 @@ class DashboardController extends window.grindx.controllers.BaseController {
         }
     }
 
-
     async loadDynamicMenu() {
         try {
             const menuData = await window.grindx.api.get('/portal/menu');
-            this.renderSidebar(menuData);
-            this.renderTopbarNav(menuData);
+            this.abas = menuData || [];
+            this._lastAbas = this.abas;
         } catch (err) {
             console.error('Falha ao carregar menu dinâmico:', err);
         }
-    }
-
-    renderSidebar(abas) {
-        this.mainNav.innerHTML = abas.map(aba => this._renderNavGroup(aba)).join('');
-        this.moduleViewport = document.getElementById('moduleViewport');
-    }
-
-    renderTopbarNav(abas) {
-        this._lastAbas = abas;
-        if (this.currentLayout !== 'topbar') return;
-
-        const trunc = (s, n) => s && s.length > n ? s.substring(0, n) + '...' : s;
-
-        const groupsHtml = abas.map((aba, idx) => {
-            const items = [
-                ...(aba.children || []).map(c => ({ ...c, _tipo: 'aba' })),
-                ...(aba.modulos || []).map(m => ({ ...m, _tipo: 'modulo' }))
-            ].sort((a, b) => (a.ordem ?? 0) - (b.ordem ?? 0));
-
-            const itemsHtml = items.map(item => {
-                if (item._tipo === 'aba') {
-                    const childMods = (item.modulos || []);
-                    if (!childMods.length) return '';
-                    return `
-                        <div class="nav-dropdown-subgroup collapsed" data-child="${item.id}">
-                            <div class="nav-dropdown-subgroup-label" onclick="event.stopPropagation(); window.dashboard.toggleTopbarChild(${item.id})">
-                                <i class="${item.icone || 'fas fa-folder'}"></i>
-                                <span>${window.grindx.escapeHtml(item.nome)}</span>
-                                <i class="fas fa-chevron-down chevron"></i>
-                            </div>
-                            <div class="nav-dropdown-child-container">
-                                ${childMods.map(mod => `
-                                    <button class="nav-dropdown-item" data-module="${window.grindx.escapeHtml(mod.slug)}" data-url="${window.grindx.escapeHtml(mod.url)}">
-                                        <i class="${window.grindx.escapeHtml(mod.icone || 'fas fa-cube')}"></i> <span class="nav-dropdown-text" title="${window.grindx.escapeHtml(mod.nome)}">${window.grindx.escapeHtml(trunc(mod.nome, 30))}</span>
-                                    </button>
-                                `).join('')}
-                            </div>
-                        </div>
-                    `;
-                }
-                return `
-                    <button class="nav-dropdown-item" data-module="${window.grindx.escapeHtml(item.slug)}" data-url="${window.grindx.escapeHtml(item.url)}">
-                        <i class="${window.grindx.escapeHtml(item.icone || 'fas fa-cube')}"></i> <span class="nav-dropdown-text" title="${window.grindx.escapeHtml(item.nome)}">${window.grindx.escapeHtml(trunc(item.nome, 30))}</span>
-                    </button>
-                `;
-            }).join('');
-
-            const separator = idx < abas.length - 1 ? '<div class="nav-separator"></div>' : '';
-
-            return `
-                <div class="nav-group-topbar" data-group="${aba.id}">
-                    <button class="nav-group-trigger" aria-haspopup="true" aria-expanded="false">
-                        <i class="${window.grindx.escapeHtml(aba.icone || 'fas fa-folder')} icon"></i>
-                        <span title="${window.grindx.escapeHtml(aba.nome)}">${window.grindx.escapeHtml(trunc(aba.nome, 16))}</span>
-                        <i class="fas fa-chevron-down chevron"></i>
-                        <span class="active-dot"></span>
-                    </button>
-                    <div class="nav-dropdown" role="menu">
-                        ${itemsHtml}
-                    </div>
-                </div>
-                ${separator}
-            `;
-        }).join('');
-
-        this.topbarNav.innerHTML = `<div class="topbar-nav-scroll">${groupsHtml}</div>`;
-
-        this._bindTopbarDropdowns();
-        this._bindTopbarNavClicks();
-    }
-
-    _bindTopbarDropdowns() {
-        const groups = this.topbarNav.querySelectorAll('.nav-group-topbar');
-        const DROPDOWN_MARGIN = 8;
-
-        const positionDropdown = (trigger, dropdown) => {
-            const rect = trigger.getBoundingClientRect();
-            const ddWidth = dropdown.offsetWidth || 300;
-            let left = rect.left;
-            if (left + ddWidth > window.innerWidth - DROPDOWN_MARGIN) {
-                left = window.innerWidth - ddWidth - DROPDOWN_MARGIN;
-            }
-            if (left < DROPDOWN_MARGIN) left = DROPDOWN_MARGIN;
-            dropdown.style.top = (rect.bottom + 6) + 'px';
-            dropdown.style.left = left + 'px';
-        };
-        groups.forEach(group => {
-            const trigger = group.querySelector('.nav-group-trigger');
-            const dropdown = group.querySelector('.nav-dropdown');
-
-            trigger.addEventListener('click', (e) => {
-                e.stopPropagation();
-                const isOpen = group.classList.contains('open');
-                groups.forEach(g => {
-                    g.classList.remove('open');
-                    const t = g.querySelector('.nav-group-trigger');
-                    if (t) t.setAttribute('aria-expanded', 'false');
-                });
-                if (!isOpen) {
-                    positionDropdown(trigger, dropdown);
-                    group.classList.add('open');
-                    trigger.setAttribute('aria-expanded', 'true');
-                }
-            });
-
-            // Fecha a aba ao mover o mouse para fora (mesmo comportamento do dropdown do GrindX, com tolerancia de tempo)
-            group.addEventListener('mouseenter', () => cancelClose(group));
-            group.addEventListener('mouseleave', () => scheduleClose(group, () => {
-                group.classList.remove('open');
-                const t = group.querySelector('.nav-group-trigger');
-                if (t) t.setAttribute('aria-expanded', 'false');
-            }));
-        });
-
-        // Registrado uma única vez: renderTopbarNav roda a cada re-render e
-        // o addEventListener acumularia listeners no document. Grupos são
-        // reconsultados na hora do clique (a NodeList do bind fica stale).
-        if (!this._topbarDocumentClickBound) {
-            this._topbarDocumentClickBound = true;
-            document.addEventListener('click', () => {
-                document.querySelectorAll('.nav-group-topbar').forEach(g => {
-                    g.classList.remove('open');
-                    const t = g.querySelector('.nav-group-trigger');
-                    if (t) t.setAttribute('aria-expanded', 'false');
-                });
-            });
-        }
-    }
-
-    _bindTopbarNavClicks() {
-        this.topbarNav.querySelectorAll('.nav-dropdown-item[data-module]').forEach(item => {
-            item.addEventListener('click', (e) => {
-                e.stopPropagation();
-
-                this.topbarNav.querySelectorAll('.nav-dropdown-item').forEach(i => i.classList.remove('active'));
-                item.classList.add('active');
-                document.body.dataset.activeModule = item.dataset.module || '';
-
-                this.topbarNav.querySelectorAll('.nav-group-topbar').forEach(g => g.classList.remove('has-active'));
-                item.closest('.nav-group-topbar')?.classList.add('has-active');
-
-                this.navigateToModule(item.dataset.url);
-
-                const group = item.closest('.nav-group-topbar');
-                if (group) {
-                    group.classList.remove('open');
-                    group.querySelector('.nav-group-trigger').setAttribute('aria-expanded', 'false');
-                }
-
-                document.getElementById('activeModuleTitle').textContent = item.textContent.trim();
-            });
-        });
-    }
-
-    _renderNavGroup(aba) {
-        const items = [
-            ...(aba.children || []).map(c => ({ ...c, _tipo: 'aba' })),
-            ...(aba.modulos || []).map(m => ({ ...m, _tipo: 'modulo' }))
-        ].sort((a, b) => (a.ordem ?? 0) - (b.ordem ?? 0));
-
-        const itemsHtml = items.map(item => {
-            if (item._tipo === 'aba') {
-                return `
-                    <div class="nav-subgroup collapsed" id="subgroup-${item.id}">
-                        <div class="nav-subtitle" onclick="window.dashboard.toggleSubgroup('${item.id}')">
-                            <div class="nav-title-label">
-                                <i class="${item.icone || 'fas fa-folder'} icon-sm"></i>
-                                <span>${window.grindx.escapeHtml(item.nome)}</span>
-                            </div>
-                            <i class="fas fa-chevron-down chevron"></i>
-                        </div>
-                        <div class="nav-links-container">
-                            ${(item.modulos || []).map(mod => `
-                                <button type="button" class="nav-link" data-module="${window.grindx.escapeHtml(mod.slug)}" data-url="${window.grindx.escapeHtml(mod.url)}">
-                                    <i class="${mod.icone || 'fas fa-cube'} icon-sm"></i> <span>${window.grindx.escapeHtml(mod.nome)}</span>
-                                </button>
-                            `).join('')}
-                        </div>
-                    </div>
-                `;
-            }
-            return `
-                <button type="button" class="nav-link" data-module="${window.grindx.escapeHtml(item.slug)}" data-url="${window.grindx.escapeHtml(item.url)}">
-                    <i class="${item.icone || 'fas fa-cube'} icon-sm"></i> <span>${window.grindx.escapeHtml(item.nome)}</span>
-                </button>
-            `;
-        }).join('');
-
-        return `
-            <div class="nav-group collapsed" id="group-${aba.id}">
-                <div class="nav-title" onclick="window.dashboard.toggleGroup('${aba.id}')">
-                    <div class="nav-title-label">
-                        <i class="${aba.icone || 'fas fa-folder'} icon-lg"></i>
-                        <span>${window.grindx.escapeHtml(aba.nome)}</span>
-                    </div>
-                    <i class="fas fa-chevron-down chevron"></i>
-                </div>
-                <div class="nav-links-container">
-                    ${itemsHtml}
-                </div>
-            </div>
-        `;
     }
 
     toggleGroup(abaId) {
@@ -435,12 +388,6 @@ class DashboardController extends window.grindx.controllers.BaseController {
         if (wasCollapsed) {
             group.classList.remove('collapsed');
         }
-    }
-
-    toggleTopbarChild(childId) {
-        const group = document.querySelector(`.nav-dropdown-subgroup[data-child="${childId}"]`);
-        if (!group) return;
-        group.classList.toggle('collapsed');
     }
 
     toggleSubgroup(abaId) {
@@ -462,6 +409,19 @@ class DashboardController extends window.grindx.controllers.BaseController {
     }
 
     handleNavigation(e) {
+        const title = e.target.closest('.nav-title');
+        if (title && this.mainNav.contains(title)) {
+            const groupEl = title.closest('.nav-group');
+            if (groupEl) this.toggleGroup(groupEl.id.replace('group-', ''));
+            return;
+        }
+        const subtitle = e.target.closest('.nav-subtitle');
+        if (subtitle) {
+            const subEl = subtitle.closest('.nav-subgroup');
+            if (subEl) this.toggleSubgroup(subEl.id.replace('subgroup-', ''));
+            return;
+        }
+
         const link = e.target.closest('.nav-link');
         if (!link) return;
 
@@ -471,10 +431,9 @@ class DashboardController extends window.grindx.controllers.BaseController {
         document.body.dataset.activeModule = link.dataset.module || '';
 
         // Atualizar título no topo
-        const moduleName = link.querySelector('span').textContent;
-        document.getElementById('activeModuleTitle').textContent = moduleName;
+        this.activeModuleTitle = link.querySelector('span').textContent;
 
-        this.navigateToModule(link.dataset.url);
+        this.navigateToModule(link.dataset.url, this.activeModuleTitle);
         if (window.innerWidth < 1024) this.toggleSidebar(false);
     }
 
@@ -487,56 +446,35 @@ class DashboardController extends window.grindx.controllers.BaseController {
             && url.startsWith('modules/');
     }
 
-    navigateToModule(url) {
+    navigateToModule(url, title) {
         if (!url) return;
-        this.showLoader(true);
+        this.loading = true;
         this.zoomLevel = 1;
+        this.activeModuleUrl = url;
+        if (title) this.activeModuleTitle = title;
+    }
 
-        const wrapper = document.createElement('div');
-        wrapper.className = 'iframe-zoom-wrapper';
+    /** Atalho para os templates (o module-level truncateLabel não é visível no escopo Alpine). */
+    truncate(s, n) {
+        return truncateLabel(s, n);
+    }
 
-        const iframe = document.createElement('iframe');
-        iframe.className = 'module-iframe';
-        iframe.src = url;
-        iframe.onload = () => {
-            this.showLoader(false);
-            this.applySkinToIframe(iframe);
-            this.applyZoom();
-        };
-
-        wrapper.appendChild(iframe);
-        this.viewport.innerHTML = '';
-        this.viewport.appendChild(wrapper);
+    onModuleFrameLoad() {
+        this.loading = false;
+        const iframe = document.getElementById('moduleFrame');
+        this.applySkinToIframe(iframe);
     }
 
     zoomIn() {
         this.zoomLevel = Math.min(2, +(this.zoomLevel + 0.1).toFixed(1));
-        this.applyZoom();
     }
 
     zoomOut() {
         this.zoomLevel = Math.max(0.3, +(this.zoomLevel - 0.1).toFixed(1));
-        this.applyZoom();
     }
 
     zoomReset() {
         this.zoomLevel = 1;
-        this.applyZoom();
-    }
-
-    applyZoom() {
-        const wrapper = this.viewport.querySelector('.iframe-zoom-wrapper');
-        if (!wrapper) return;
-        const iframe = wrapper.querySelector('iframe');
-        if (!iframe) return;
-        const w = 100 / this.zoomLevel;
-        const h = 100 / this.zoomLevel;
-        wrapper.style.width = w + '%';
-        wrapper.style.height = h + '%';
-        iframe.style.transform = 'scale(' + this.zoomLevel + ')';
-        iframe.style.width = (100 / this.zoomLevel) + '%';
-        iframe.style.height = (100 / this.zoomLevel) + '%';
-        iframe.style.transformOrigin = '0 0';
     }
 
     applySkinToIframe(iframe) {
@@ -658,17 +596,6 @@ class DashboardController extends window.grindx.controllers.BaseController {
         }
     }
 
-     updateUserUI(user) {
-         const displayName = this.getUserDisplayName(user);
-         const roleLabel = this.formatRole(user.role);
-         // Sidebar dropdown
-         document.getElementById('userNameSidebar').textContent = displayName;
-         document.getElementById('userRoleSidebar').textContent = roleLabel;
-         // Topbar dropdown
-         document.getElementById('userNameTopbarDropdown').textContent = displayName;
-         document.getElementById('userRoleTopbarDropdown').textContent = roleLabel;
-     }
-
     getUserDisplayName(user) {
         const full = user?.nome_completo
             || user.name
@@ -698,25 +625,6 @@ class DashboardController extends window.grindx.controllers.BaseController {
         return labels[role] || String(role || 'Usuário').toUpperCase();
     }
 
-    showToast(message, type = 'success') {
-        const region = document.getElementById('toastRegion') || (() => {
-            const r = document.createElement('div');
-            r.id = 'toastRegion';
-            r.className = 'toast-region';
-            document.body.appendChild(r);
-            return r;
-        })();
-        const toast = document.createElement('div');
-        toast.className = `toast toast-${type}`;
-        toast.textContent = message;
-        region.appendChild(toast);
-        setTimeout(() => toast.remove(), 4000);
-    }
-
-    showLoader(show) {
-        if (this.loader) this.loader.style.display = show ? 'flex' : 'none';
-    }
-
     logout() {
         if (window.grindx.serverLogout) {
             window.grindx.serverLogout.notify();
@@ -740,49 +648,33 @@ class DashboardController extends window.grindx.controllers.BaseController {
 
     loadInitialView() {
         setTimeout(() => {
-            const firstLink = this.mainNav.querySelector('.nav-link')
-                || this.topbarNav.querySelector('.nav-dropdown-item');
-            if (firstLink) firstLink.click();
+            const first = this.findFirstModule(this.abas);
+            if (first) this.navigateToModule(first.url, first.title);
         }, 500);
     }
 
     loadProfileModule() {
-        const viewport = document.getElementById('moduleViewport');
-        if (!viewport) return;
-        this.showLoader(true);
-        const iframe = document.createElement('iframe');
-        iframe.src = 'modules/profile/index.html';
-        iframe.className = 'module-frame';
-        iframe.setAttribute('frameborder', '0');
-        iframe.setAttribute('aria-label', 'Meu Perfil');
-        viewport.innerHTML = '';
-        viewport.appendChild(iframe);
-        document.getElementById('activeModuleTitle').textContent = 'Meu Perfil';
+        this.navigateToModule('modules/profile/index.html', 'Meu Perfil');
         document.body.dataset.activeModule = 'profile';
-        iframe.addEventListener('load', () => {
-            this.showLoader(false);
-            this.applySkinToIframe(iframe);
-        });
     }
 
     loadCompanySkin() {
         // Check if we're in preview mode via query parameter
         const urlParams = new URLSearchParams(window.location.search);
         const skinPreviewId = urlParams.get('skin_preview');
-        
+
         if (skinPreviewId && window.skinLoader) {
             // Show preview banner
             this.showSkinPreviewBanner();
-            
+
             // Load theme in preview mode (doesn't update cache or permanent settings)
             window.skinLoader.load(null, false).then(() => {
                 // Fetch the specific theme for preview
                 window.grindx.api.get(`/themes/${skinPreviewId}`)
                     .then(theme => {
                         // Update banner text with theme name
-                        document.getElementById('skinPreviewBannerText').textContent = 
-                            `🔍 Preview da skin '${theme.name || 'Sem nome'}'`;
-                        
+                        this.previewBannerText = `🔍 Preview da skin '${theme.name || 'Sem nome'}'`;
+
                         // Apply preview colors without saving to cache
                         window.skinLoader.applyPreviewColors(theme.colors);
                         window.skinLoader._applyTokens(theme.tokens);
@@ -801,14 +693,14 @@ class DashboardController extends window.grindx.controllers.BaseController {
                                 this.viewport.querySelectorAll('iframe').forEach(f => this.applySkinToIframe(f));
                             });
                         }
-                        
+
                         // Hide banner on error
                         this.hideSkinPreviewBanner();
                     });
             });
             return;
         }
-        
+
         // Normal skin loading
         const companyId = this.user?.company_id;
         if (companyId && window.skinLoader) {
@@ -823,14 +715,11 @@ class DashboardController extends window.grindx.controllers.BaseController {
      * Shows the skin preview banner
      */
     showSkinPreviewBanner() {
-        const banner = document.getElementById('skinPreviewBanner');
-        if (banner) {
-            banner.style.display = 'flex';
-            // Adjust top-bar padding to account for banner
-            const topBar = document.querySelector('.top-bar');
-            if (topBar) {
-                topBar.style.paddingTop = '60px'; // 48px banner + 12px spacing
-            }
+        this.previewBannerVisible = true;
+        // Adjust top-bar padding to account for banner
+        const topBar = document.querySelector('.top-bar');
+        if (topBar) {
+            topBar.style.paddingTop = '60px'; // 48px banner + 12px spacing
         }
     }
 
@@ -838,14 +727,11 @@ class DashboardController extends window.grindx.controllers.BaseController {
      * Hides the skin preview banner
      */
     hideSkinPreviewBanner() {
-        const banner = document.getElementById('skinPreviewBanner');
-        if (banner) {
-            banner.style.display = 'none';
-            // Reset top-bar padding
-            const topBar = document.querySelector('.top-bar');
-            if (topBar) {
-                topBar.style.paddingTop = '15px';
-            }
+        this.previewBannerVisible = false;
+        // Reset top-bar padding
+        const topBar = document.querySelector('.top-bar');
+        if (topBar) {
+            topBar.style.paddingTop = '15px';
         }
     }
 
@@ -854,23 +740,23 @@ class DashboardController extends window.grindx.controllers.BaseController {
      */
     applyPreviewSkinPermanently() {
         if (!window.skinLoader._previewMode || !window.skinLoader.currentSkin) return;
-        
+
         const companyId = this.user?.company_id;
         if (!companyId) return;
-        
+
         // Get the current preview skin data
         const previewSkin = window.skinLoader.currentSkin;
-        
+
         // Update the theme permanently via API
         // We need to find or create a theme with these settings
         // For simplicity, we'll just apply it and save to cache
         window.skinLoader.exitPreviewMode();
         window.skinLoader.load(companyId, false); // Reload from API to get current state
         window.skinLoader._saveToCache(companyId, previewSkin);
-        
+
         // Hide banner
         this.hideSkinPreviewBanner();
-        
+
         // Show success message
         alert('Skin aplicada permanentemente!');
     }
@@ -899,7 +785,6 @@ class DashboardController extends window.grindx.controllers.BaseController {
         if (validMode === 'topbar') {
             this.sidebar.style.display = 'none';
             this.topbar.style.display = 'flex';
-            if (this._lastAbas) this.renderTopbarNav(this._lastAbas);
         } else {
             this.sidebar.style.display = '';
             this.topbar.style.display = 'none';
@@ -907,6 +792,10 @@ class DashboardController extends window.grindx.controllers.BaseController {
     }
 }
 
-document.addEventListener('DOMContentLoaded', () => {
-    window.dashboard = new DashboardController();
+document.addEventListener('alpine:init', () => {
+    Alpine.data('xDashboard', () => {
+        const controller = new DashboardController();
+        window.dashboard = controller; // widget/widget.js lê user e chama navigateToModule
+        return controller;
+    });
 });
