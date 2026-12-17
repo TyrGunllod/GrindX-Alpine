@@ -17,6 +17,7 @@ const MIGRATED = [
     { name: 'dashboard', scriptPath: 'dashboard.js', htmlPath: 'dashboard.html', data: 'xDashboard' },
     { name: 'structure', data: 'xStructure' },
     { name: 'users', data: 'xUsers' },
+    { name: 'mensagens', data: 'xMensagens' },
 ];
 
 /**
