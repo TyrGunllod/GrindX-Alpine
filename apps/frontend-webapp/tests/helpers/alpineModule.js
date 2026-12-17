@@ -19,6 +19,9 @@ const MIGRATED = [
     { name: 'users', data: 'xUsers' },
     { name: 'mensagens', data: 'xMensagens' },
     { name: 'admins', data: 'xAdmins' },
+    { name: 'profile', data: 'xProfile' },
+    { name: 'importer', data: 'xImporter' },
+    { name: 'configurar-agente', data: 'xAgente' },
 ];
 
 /**
