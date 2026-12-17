@@ -71,6 +71,9 @@ O build CSP avalia expressões de atributo sem `eval`/`new Function`. Regras:
 - ❌ Bloqueado: arrow functions, template literals, spread, destructuring, encadeamento complexo,
   globais (`Math`, `JSON`, `document`, `window`) — lógica complexa vira getter/método no controller.
 - ❌ `x-html` **proibido** (render com string HTML some de vez).
+- ❌ **Diretivas Alpine em `<iframe>` proibidas** — o build CSP recusa avaliar expressões em elemento iframe
+  (`Evaluating expressions on an iframe is prohibited`); iframe é imperativo por definição (src/onload via JS).
+  Achado do QA do dashboard na Fase 2.
 - `x-data` vazio lança warning no build CSP — sempre nomear o componente.
 
 ## Contrato do BaseController (Alpine-nativo)
