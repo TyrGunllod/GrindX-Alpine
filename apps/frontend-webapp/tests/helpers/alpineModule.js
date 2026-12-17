@@ -18,6 +18,7 @@ const MIGRATED = [
     { name: 'structure', data: 'xStructure' },
     { name: 'users', data: 'xUsers' },
     { name: 'mensagens', data: 'xMensagens' },
+    { name: 'admins', data: 'xAdmins' },
 ];
 
 /**
