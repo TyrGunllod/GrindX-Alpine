@@ -8,7 +8,7 @@
     <link rel="stylesheet" href="../../shared/core.css">
     <link rel="stylesheet" href="style.css">
 </head>
-<body class="module-page">
+<body class="module-page" x-data="xUsers">
     <div class="container animate-in">
         <header class="page-header mb-8">
             <div>
@@ -19,7 +19,7 @@
                 <p class="text-muted">Controle de acesso e permissões modulares.</p>
             </div>
             <div class="actions-group" style="margin-top: var(--space-4);">
-                <button class="btn btn-primary" id="addUserBtn" aria-haspopup="dialog">
+                <button class="btn btn-primary" aria-haspopup="dialog" x-on:click="openCreateModal()">
                     <i class="fas fa-plus"></i> <span class="hide-mobile">Novo Usuário</span>
                 </button>
             </div>
@@ -38,15 +38,55 @@
                         <th scope="col">Ações</th>
                     </tr>
                 </thead>
-                <tbody id="userTableBody">
-                    <!-- Gerado dinamicamente -->
+                <tbody>
+                    <template x-if="usersLoading">
+                        <tr><td colspan="6" class="text-center">Carregando usuários...</td></tr>
+                    </template>
+                    <template x-if="usersError">
+                        <tr><td colspan="6" class="text-center" x-text="usersError"></td></tr>
+                    </template>
+                    <template x-if="usersEmpty">
+                        <tr><td colspan="6" class="text-center">Nenhum usuário encontrado.</td></tr>
+                    </template>
+                    <template x-for="user in users" :key="user.id">
+                        <tr>
+                            <td data-label="Usuário">
+                                <div class="flex items-center gap-2">
+                                    <img :src="avatarUrl(user)" class="avatar-mini" alt="">
+                                    <strong x-text="user.nome_completo"></strong>
+                                </div>
+                            </td>
+                            <td data-label="E-mail" class="hide-mobile" x-text="user.email"></td>
+                            <td data-label="Perfil"><span class="badge" :class="'role-' + user.role" x-text="user.role.toUpperCase()"></span></td>
+                            <td data-label="Status">
+                                <span class="badge" :class="user.ativo ? 'badge-success' : 'badge-muted'"
+                                      style="cursor:pointer"
+                                      x-on:click="toggleUserStatus(user.id)"
+                                      :title="user.ativo ? 'Clique para desativar' : 'Clique para ativar'"
+                                      x-text="user.ativo ? 'Ativo' : 'Inativo'"></span>
+                            </td>
+                            <td data-label="Aprovador">
+                                <span class="badge" :class="user.aprovador ? 'badge-success' : 'badge-muted'"
+                                      style="cursor:pointer"
+                                      x-on:click="toggleUserAprovador(user.id)"
+                                      :title="user.aprovador ? 'Clique para remover aprovador' : 'Clique para tornar aprovador'"
+                                      x-text="user.aprovador ? 'Sim' : 'Não'"></span>
+                            </td>
+                            <td data-label="Ações" class="text-right">
+                                <div class="actions-group justify-end">
+                                    <button class="btn-icon" x-on:click="editUser(user.id)" title="Editar Usuário"><i class="fas fa-edit"></i></button>
+                                    <button class="btn-icon" x-on:click="openPermissoes(user.id)" title="Permissões"><i class="fas fa-shield-alt"></i></button>
+                                </div>
+                            </td>
+                        </tr>
+                    </template>
                 </tbody>
             </table>
         </div>
     </div>
 
-    <!-- Modal de Permissões -->
-    <div class="modal-overlay" id="permissoesModal" role="dialog" aria-modal="true" aria-labelledby="permissoesTitle" style="display: none;">
+    <!-- Modal de Permissões (conteúdo imperativo: árvore recursiva) -->
+    <div class="modal-overlay" id="permissoesModal" role="dialog" aria-modal="true" aria-labelledby="permissoesTitle" x-show="permissoesOpen" x-cloak>
         <div class="modal-card">
             <header class="modal-header flex justify-between">
                 <h3 id="permissoesTitle">Gerenciar Permissões</h3>
@@ -55,44 +95,51 @@
                 <!-- Checkboxes gerados via script.js -->
             </div>
             <footer class="modal-footer flex justify-end gap-2">
-                <button class="btn" id="btnCancelPermissoes">Cancelar</button>
-                <button class="btn btn-primary" id="btnSavePermissoes">Salvar Permissões</button>
+                <button class="btn" x-on:click="closePermissoes()">Cancelar</button>
+                <button class="btn btn-primary" x-on:click="savePermissoes()">Salvar Permissões</button>
             </footer>
         </div>
     </div>
 
     <!-- Modal de Usuário -->
-    <div class="modal-overlay" id="userModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle" style="display: none;">
+    <div class="modal-overlay" id="userModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle" x-show="userModalOpen" x-cloak>
         <div class="modal-card modal-card-wide">
             <header class="modal-header flex justify-between">
-                <h3 id="modalTitle">Cadastrar Usuário</h3>
+                <h3 id="modalTitle" x-text="modalTitle">Cadastrar Usuário</h3>
             </header>
             <div class="modal-content">
-                <form id="userForm">
+                <form id="userForm" x-on:submit.prevent="saveUser()">
                     <div class="profile-card">
                         <h2><i class="fas fa-user-circle"></i> Dados do Usuário</h2>
                         <div class="form-row">
                             <div class="form-group">
                                 <label for="userUsername">Nome de Usuário</label>
-                                <input type="text" id="userUsername" class="form-control" required minlength="3" maxlength="50">
+                                <input type="text" id="userUsername" class="form-control" required minlength="3" maxlength="50"
+                                       x-model="userForm.username" x-on:input="syncUsername()" x-on:focus="onUsernameFocus()" x-on:blur="onUsernameBlur()">
                             </div>
                             <div class="form-group">
                                 <label for="userRole">Perfil</label>
-                                <select id="userRole" class="form-control"></select>
+                                <select id="userRole" class="form-control" x-model="userForm.role">
+                                    <template x-for="r in roleOptions" :key="r.value">
+                                        <option :value="r.value" x-text="r.label"></option>
+                                    </template>
+                                </select>
                             </div>
                         </div>
                         <div class="form-group">
                             <label for="userNomeCompleto">Nome Completo</label>
-                            <input type="text" id="userNomeCompleto" class="form-control" required minlength="2" maxlength="100">
+                            <input type="text" id="userNomeCompleto" class="form-control" required minlength="2" maxlength="100"
+                                   x-model="userForm.nome_completo" x-on:input="syncUsername()">
                         </div>
                         <div class="form-group">
                             <label for="userEmail">E-mail</label>
-                            <input type="email" id="userEmail" class="form-control" required>
+                            <input type="email" id="userEmail" class="form-control" required x-model="userForm.email">
                         </div>
                         <div class="form-group">
                             <label for="userPassword">Senha</label>
-                            <input type="password" id="userPassword" class="form-control" minlength="6" placeholder="Mínimo 6 caracteres">
-                            <small class="form-hint" id="passwordHint">Preencha apenas se deseja alterar a senha.</small>
+                            <input type="password" id="userPassword" class="form-control" minlength="6" placeholder="Mínimo 6 caracteres"
+                                   x-model="userPassword" :required="userPasswordRequired">
+                            <small class="form-hint" id="passwordHint" x-show="passwordHintVisible">Preencha apenas se deseja alterar a senha.</small>
                         </div>
 
                         <hr class="field-divider">
@@ -101,32 +148,33 @@
                         <div class="form-row form-row-3">
                             <div class="form-group">
                                 <label for="userCodigo">Código</label>
-                                <input type="text" id="userCodigo" class="form-control">
+                                <input type="text" id="userCodigo" class="form-control" x-model="userForm.codigo">
                             </div>
                             <div class="form-group">
                                 <label for="userCbo">C.B.O</label>
                                 <div class="input-with-btn">
-                                    <input type="text" id="userCbo" class="form-control">
-                                    <button type="button" class="btn btn-sm btn-outline search-btn" id="searchUserCboBtn" title="Buscar CBO"><i class="fas fa-search"></i></button>
+                                    <input type="text" id="userCbo" class="form-control" x-model="userForm.cbo" x-on:blur="lookupCbo()">
+                                    <button type="button" class="btn btn-sm btn-outline search-btn" title="Buscar CBO" x-on:click="lookupCbo()"><i class="fas fa-search"></i></button>
                                 </div>
                             </div>
                             <div class="form-group">
                                 <label for="userSalario">Salário Base</label>
-                                <input type="text" id="userSalario" class="form-control" inputmode="decimal">
+                                <input type="text" id="userSalario" class="form-control" inputmode="decimal"
+                                       x-model="userForm.salario" x-on:focus="maskFocus('salario')" x-on:blur="maskBlur('salario')">
                             </div>
                         </div>
                         <div class="form-group">
                             <label for="userDepartamento">Departamento</label>
-                            <input type="text" id="userDepartamento" class="form-control">
+                            <input type="text" id="userDepartamento" class="form-control" x-model="userForm.departamento">
                         </div>
                         <div class="form-row form-row-cargo-class">
                             <div class="form-group form-group-cargo">
                                 <label for="userCargo">Cargo</label>
-                                <input type="text" id="userCargo" class="form-control" readonly>
+                                <input type="text" id="userCargo" class="form-control" readonly x-model="userForm.cargo">
                             </div>
                             <div class="form-group form-group-class">
                                 <label for="userClassificacao">Classificação</label>
-                                <select id="userClassificacao" class="form-control">
+                                <select id="userClassificacao" class="form-control" x-model="userForm.classificacao">
                                     <option value="">Selecione...</option>
                                     <option value="Junior">Junior</option>
                                     <option value="Pleno">Pleno</option>
@@ -146,11 +194,13 @@
                         <div class="form-row">
                             <div class="form-group">
                                 <label for="userCpf">CPF</label>
-                                <input type="text" id="userCpf" class="form-control" maxlength="14" inputmode="numeric">
+                                <input type="text" id="userCpf" class="form-control" maxlength="14" inputmode="numeric"
+                                       x-model="userForm.cpf" x-on:focus="maskFocus('cpf')" x-on:blur="maskBlur('cpf')" :disabled="!piiEnabled">
                             </div>
                             <div class="form-group">
                                 <label for="userRg">RG</label>
-                                <input type="text" id="userRg" class="form-control" maxlength="12" inputmode="numeric">
+                                <input type="text" id="userRg" class="form-control" maxlength="12" inputmode="numeric"
+                                       x-model="userForm.rg" x-on:focus="maskFocus('rg')" x-on:blur="maskBlur('rg')" :disabled="!piiEnabled">
                             </div>
                         </div>
 
@@ -160,32 +210,33 @@
                         <div class="form-row form-row-addr">
                             <div class="form-group form-group-grow">
                                 <label for="userEndereco">Endereço</label>
-                                <input type="text" id="userEndereco" class="form-control" readonly>
+                                <input type="text" id="userEndereco" class="form-control" readonly x-model="userForm.endereco" :disabled="!piiEnabled">
                             </div>
                             <div class="form-group form-group-sm">
                                 <label for="userNumero">Nº</label>
-                                <input type="text" id="userNumero" class="form-control" maxlength="6">
+                                <input type="text" id="userNumero" class="form-control" maxlength="6" x-model="userForm.numero" :disabled="!piiEnabled">
                             </div>
                             <div class="form-group form-group-cep">
                                 <label for="userCep">CEP</label>
                                 <div class="input-with-btn">
-                                    <input type="text" id="userCep" class="form-control" maxlength="9" inputmode="numeric">
-                                    <button type="button" class="btn btn-sm btn-outline search-btn" id="searchUserCepBtn" title="Buscar CEP"><i class="fas fa-search"></i></button>
+                                    <input type="text" id="userCep" class="form-control" maxlength="9" inputmode="numeric"
+                                           x-model="userForm.cep" x-on:focus="maskFocus('cep')" x-on:blur="maskBlur('cep')" :disabled="!piiEnabled">
+                                    <button type="button" class="btn btn-sm btn-outline search-btn" title="Buscar CEP" x-on:click="lookupCep()" :disabled="!piiEnabled"><i class="fas fa-search"></i></button>
                                 </div>
                             </div>
                         </div>
                         <div class="form-row form-row-addr">
                             <div class="form-group form-group-bairro">
                                 <label for="userBairro">Bairro</label>
-                                <input type="text" id="userBairro" class="form-control" readonly>
+                                <input type="text" id="userBairro" class="form-control" readonly x-model="userForm.bairro" :disabled="!piiEnabled">
                             </div>
                             <div class="form-group form-group-cidade">
                                 <label for="userCidade">Cidade</label>
-                                <input type="text" id="userCidade" class="form-control" readonly>
+                                <input type="text" id="userCidade" class="form-control" readonly x-model="userForm.cidade" :disabled="!piiEnabled">
                             </div>
                             <div class="form-group form-group-uf">
                                 <label for="userUf">UF</label>
-                                <input type="text" id="userUf" class="form-control" maxlength="2" readonly>
+                                <input type="text" id="userUf" class="form-control" maxlength="2" readonly x-model="userForm.uf" :disabled="!piiEnabled">
                             </div>
                         </div>
 
@@ -195,19 +246,21 @@
                         <div class="form-row">
                             <div class="form-group">
                                 <label for="userTelefone">Telefone</label>
-                                <input type="text" id="userTelefone" class="form-control" maxlength="14" inputmode="numeric">
+                                <input type="text" id="userTelefone" class="form-control" maxlength="14" inputmode="numeric"
+                                       x-model="userForm.telefone" x-on:focus="maskFocus('telefone')" x-on:blur="maskBlur('telefone')" :disabled="!piiEnabled">
                             </div>
                             <div class="form-group">
                                 <label for="userCelular">Celular</label>
-                                <input type="text" id="userCelular" class="form-control" maxlength="15" inputmode="numeric">
+                                <input type="text" id="userCelular" class="form-control" maxlength="15" inputmode="numeric"
+                                       x-model="userForm.celular" x-on:focus="maskFocus('celular')" x-on:blur="maskBlur('celular')" :disabled="!piiEnabled">
                             </div>
                         </div>
                     </div>
                 </form>
             </div>
             <footer class="modal-footer flex justify-end gap-2">
-                <button class="btn" id="btnCancel">Cancelar</button>
-                <button class="btn btn-primary" id="btnSave">Salvar</button>
+                <button class="btn" type="button" x-on:click="closeUserModal()">Cancelar</button>
+                <button class="btn btn-primary" type="button" x-on:click="saveUser()" :disabled="saving">Salvar</button>
             </footer>
         </div>
     </div>
@@ -219,10 +272,8 @@
     <script src="../../shared/apiService.js"></script>
     <script src="../../shared/baseController.js"></script>
     <script src="../../shared/validation.js"></script>
-    <script src="../../shared/components/FormField.js"></script>
-    <script src="../../shared/components/ReusableModal.js"></script>
     <script src="../../shared/components/LoadingSpinner.js"></script>
-    <script src="../../shared/components/DataTable.js"></script>
     <script src="script.js"></script>
+    <script src="../../shared/alpine-csp.min.js"></script>
 </body>
 </html>
