@@ -587,6 +587,15 @@ class DashboardController extends window.grindx.controllers.BaseController {
         if (this.loader) this.loader.style.display = show ? 'flex' : 'none';
     }
 
+    toggleSidebar(isOpen) {
+        this.sidebar.classList.toggle('open', isOpen);
+        const overlay = document.getElementById('sidebarOverlay');
+        if (overlay) {
+            overlay.classList.toggle('is-visible', isOpen);
+        }
+        document.body.style.overflow = isOpen ? 'hidden' : '';
+    }
+
     handleSidebarOverlayClick() {
         this.toggleSidebar(false);
     }
