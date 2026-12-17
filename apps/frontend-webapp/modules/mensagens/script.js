@@ -73,6 +73,11 @@ class MensagensController extends window.grindx.controllers.BaseController {
             : [{ value: 'DIRETA', label: 'Direta' }];
     }
 
+    onCategoriaChange() {
+        // broadcast não pode ficar obsoleto: esconde o checkbox e desmarca
+        if (!this.canBroadcast) this.composeForm.broadcast = false;
+    }
+
     get pageLabel() {
         return `Página ${this.page} de ${this.totalPages}`;
     }

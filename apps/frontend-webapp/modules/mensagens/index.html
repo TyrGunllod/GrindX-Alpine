@@ -183,7 +183,7 @@
                 </div>
                 <div class="form-group">
                     <label for="categoriaSelect">Categoria</label>
-                    <select id="categoriaSelect" class="form-control" x-model="composeForm.categoria">
+                    <select id="categoriaSelect" class="form-control" x-model="composeForm.categoria" x-on:change="onCategoriaChange()">
                         <template x-for="opt in categoriaOptions" :key="opt.value">
                             <option :value="opt.value" x-text="opt.label"></option>
                         </template>
