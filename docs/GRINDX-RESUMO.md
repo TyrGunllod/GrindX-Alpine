@@ -12,7 +12,7 @@ Projeto em desenvolvimento ativo — funcionalidades principais implementadas e 
 
 ## Arquitetura em Uma Linha
 
-Monorepo Python + Vanilla JS. Dois backends FastAPI independentes compartilhando JWT. Frontend Shell que carrega micro-módulos via iframe isolado. Menu de navegação dinâmico gerenciado pelo banco.
+Monorepo Python + Alpine.js (build CSP). Dois backends FastAPI independentes compartilhando JWT. Frontend Shell que carrega micro-módulos via iframe isolado. Menu de navegação dinâmico gerenciado pelo banco.
 
 ---
 

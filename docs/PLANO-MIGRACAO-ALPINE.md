@@ -2,6 +2,11 @@
 
 > Plano inicial acordado em 16/12/2026. Repo atual (`GrindX`) congela como histórico,
 > sem novas atualizações. Todo o trabalho acontece no repo novo **GrindX-Alpine**.
+>
+> **✅ CONCLUÍDO (17/12/2026):** Fase 0 (infra), Fase 1 (piloto auditoria), Fase 2 (todos os
+> 10 módulos + limpeza de `components/`), Fase 3 (skill gera módulos no padrão novo) e Fase 4
+> (docs). Detalhes, achados de QA e rulings em `docs/superpowers/specs/2026-12-16-migracao-alpine-design.md`
+> e `docs/superpowers/plans/`. Restam: os 3 módulos externos ("Depois", fora deste plano).
 
 ## Contexto e decisão
 
