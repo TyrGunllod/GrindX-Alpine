@@ -8,7 +8,7 @@
     <link rel="stylesheet" href="../../shared/core.css">
     <link rel="stylesheet" href="style.css">
 </head>
-<body class="module-page">
+<body class="module-page" x-data="xStructure">
 
     <div class="container animate-in">
         <header class="page-header mb-8">
@@ -20,45 +20,183 @@
                 <p class="text-muted">Gerencie as abas do menu lateral e os módulos do sistema.</p>
             </div>
             <div class="actions-group" style="margin-top: var(--space-4);">
-<button class="btn btn-primary" id="btnAddAba">
+<button class="btn btn-primary" x-on:click="openAbaModal()">
     <i class="fas fa-folder-plus"></i> <span class="hide-mobile">Nova Aba</span>
 </button>
-                <button class="btn btn-primary" id="btnAddModulo">
+                <button class="btn btn-primary" x-on:click="openModuloModal()">
                     <i class="fas fa-plus"></i> <span class="hide-mobile">Novo Módulo</span>
                 </button>
             </div>
         </header>
 
-        <!-- Visualizador de Estrutura -->
+        <!-- Visualizador de Estrutura (árvore imperativa — recursão não cabe em template) -->
         <div id="structureContainer" class="grid grid-md-2" style="margin-top: 1.5rem;">
             <div class="loading-state">Carregando estrutura...</div>
         </div>
     </div>
 
     <!-- Modal para Aba -->
-    <div class="modal-overlay" id="abaModal" role="dialog" aria-modal="true" style="display: none;">
+    <div class="modal-overlay" id="abaModal" role="dialog" aria-modal="true" x-show="abaModalOpen" x-cloak>
         <div class="modal-card structure-modal">
             <header class="modal-header">
-                <h3 id="abaModalTitle">Gerenciar Aba</h3>
+                <h3 id="abaModalTitle" x-text="abaModalTitle">Gerenciar Aba</h3>
             </header>
-            <form id="abaForm" class="modal-content p-4"></form>
+            <form id="abaForm" class="modal-content p-4" x-on:submit.prevent="saveAba()">
+                <div class="form-group">
+                    <label for="abaNome">Nome da Aba</label>
+                    <input type="text" id="abaNome" class="form-control" required x-model="abaFormState.nome">
+                </div>
+                <div class="form-group">
+                    <label for="abaOrdem">Ordem</label>
+                    <input type="number" id="abaOrdem" class="form-control" x-model="abaFormState.ordem">
+                </div>
+                <div class="form-group">
+                    <label>Ícone da Aba</label>
+                    <input type="hidden" id="abaIcone" :value="abaFormState.icone">
+                    <div class="icon-picker-preview"><i :class="abaFormState.icone"></i></div>
+                    <div class="icon-picker-grid">
+                        <template x-for="grp in iconGroups" :key="grp.cat">
+                            <div>
+                                <div class="icon-picker-cat" x-text="grp.label"></div>
+                                <div class="icon-picker-cells">
+                                    <template x-for="icon in grp.icons" :key="icon">
+                                        <button type="button" class="icon-picker-item" :class="{ selected: abaFormState.icone === icon }" :title="icon" x-on:click="pickAbaIcon(icon)">
+                                            <i :class="icon"></i>
+                                        </button>
+                                    </template>
+                                </div>
+                            </div>
+                        </template>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="abaParentId">Sub-aba de (opcional)</label>
+                    <select id="abaParentId" class="form-control" x-model="abaFormState.parent_id">
+                        <option value="">Nenhuma (aba raiz)</option>
+                        <template x-for="opt in abaParentOptions" :key="opt.id">
+                            <option :value="opt.id" x-text="opt.label"></option>
+                        </template>
+                    </select>
+                </div>
+            </form>
             <footer class="modal-footer flex justify-end gap-2 mt-4">
-                <button class="btn btn-secondary" id="btnCancelAba">Cancelar</button>
-                <button class="btn btn-primary" id="btnSaveAba">Salvar Aba</button>
+                <button class="btn btn-secondary" type="button" x-on:click="closeModals()">Cancelar</button>
+                <button class="btn btn-primary" type="button" x-on:click="saveAba()" :disabled="savingAba">Salvar Aba</button>
             </footer>
         </div>
     </div>
 
     <!-- Modal para Módulo -->
-    <div class="modal-overlay" id="moduloModal" role="dialog" aria-modal="true" style="display: none;">
+    <div class="modal-overlay" id="moduloModal" role="dialog" aria-modal="true" x-show="moduloModalOpen" x-cloak>
         <div class="modal-card structure-modal">
             <header class="modal-header">
-                <h3 id="moduloModalTitle">Gerenciar Módulo</h3>
+                <h3 id="moduloModalTitle" x-text="moduloModalTitle">Gerenciar Módulo</h3>
             </header>
-            <form id="moduloForm" class="modal-content p-4"></form>
+            <form id="moduloForm" class="modal-content p-4" x-on:submit.prevent="saveModulo()">
+                <div class="form-group">
+                    <label for="modUrl">URL do Arquivo</label>
+                    <div class="url-input-row">
+                        <input type="text" id="modUrl" class="form-control" required placeholder="modules/home/index.html" x-model="moduloFormState.url" :disabled="moduloReadonly">
+                        <button type="button" class="btn btn-browse" title="Procurar módulo" x-on:click="openPickerModal()" :disabled="moduloReadonly">
+                            <i class="fas fa-folder-open"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="modAbaId">Aba Destino</label>
+                    <select id="modAbaId" class="form-control" x-model="moduloFormState.aba_id">
+                        <template x-for="opt in abaDestinoOptions" :key="opt.id">
+                            <option :value="opt.id" x-text="opt.label"></option>
+                        </template>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="modNome">Nome do Módulo</label>
+                    <input type="text" id="modNome" class="form-control" required x-model="moduloFormState.nome">
+                </div>
+                <div class="form-group">
+                    <label for="modOrdem">Ordem</label>
+                    <input type="number" id="modOrdem" class="form-control" x-model="moduloFormState.ordem">
+                </div>
+                <div class="form-group">
+                    <label for="modSlug">Identificador (Slug)</label>
+                    <input type="text" id="modSlug" class="form-control" required x-model="moduloFormState.slug" :disabled="moduloReadonly">
+                </div>
+                <div class="form-group">
+                    <label for="modRoleMinima">Perfil Mínimo</label>
+                    <select id="modRoleMinima" class="form-control" x-model="moduloFormState.role_minima">
+                        <option value="leitura">Leitura</option>
+                        <option value="operador">Operador</option>
+                        <option value="admin">Administrador</option>
+                    </select>
+                    <small class="form-hint">Perfil mínimo necessário para acessar este módulo.</small>
+                </div>
+                <div class="form-group">
+                    <label>Ícone do Módulo</label>
+                    <input type="hidden" id="modIcone" :value="moduloFormState.icone">
+                    <div class="icon-picker-preview"><i :class="moduloFormState.icone"></i></div>
+                    <div class="icon-picker-grid" :class="{ 'readonly-grid': moduloReadonly }">
+                        <template x-for="grp in iconGroups" :key="grp.cat">
+                            <div>
+                                <div class="icon-picker-cat" x-text="grp.label"></div>
+                                <div class="icon-picker-cells">
+                                    <template x-for="icon in grp.icons" :key="icon">
+                                        <button type="button" class="icon-picker-item" :class="{ selected: moduloFormState.icone === icon }" :title="icon" x-on:click="pickModIcon(icon)">
+                                            <i :class="icon"></i>
+                                        </button>
+                                    </template>
+                                </div>
+                            </div>
+                        </template>
+                    </div>
+                </div>
+            </form>
             <footer class="modal-footer flex justify-end gap-2 mt-4">
-                <button class="btn btn-secondary" id="btnCancelModulo">Cancelar</button>
-                <button class="btn btn-primary" id="btnSaveModulo">Salvar Módulo</button>
+                <button class="btn btn-secondary" type="button" x-on:click="closeModals()">Cancelar</button>
+                <button class="btn btn-primary" type="button" x-on:click="saveModulo()" :disabled="savingModulo">Salvar Módulo</button>
+            </footer>
+        </div>
+    </div>
+
+    <!-- Picker de módulos disponíveis (antes era criado por JS) -->
+    <div class="modal-overlay" id="pickerModal" role="dialog" aria-modal="true" x-show="pickerOpen" x-cloak>
+        <div class="modal-card picker-modal">
+            <header class="modal-header">
+                <h3>Selecionar Módulo</h3>
+                <input type="text" class="form-control" placeholder="Buscar módulo..." style="max-width: 260px;" x-model="pickerQuery">
+            </header>
+            <div class="picker-list modal-content">
+                <template x-if="pickerLoading">
+                    <div class="picker-loading">Carregando módulos...</div>
+                </template>
+                <template x-if="pickerError">
+                    <div class="picker-empty" x-text="pickerError"></div>
+                </template>
+                <template x-if="pickerReady">
+                    <div>
+                        <template x-if="!pickerItems.length">
+                            <div class="picker-empty">Nenhum módulo encontrado.</div>
+                        </template>
+                        <template x-for="m in pickerItems" :key="m.slug">
+                            <button type="button" class="picker-item" :class="{ linked: m.ja_vinculado }" x-on:click="selectModule(m.slug)">
+                                <div class="picker-item-info">
+                                    <span class="picker-item-name" x-text="m.nome"></span>
+                                    <span class="picker-item-path" x-text="m.url"></span>
+                                    <template x-if="m.ja_vinculado">
+                                        <span class="picker-item-badge" x-text="'Vinculado em: ' + m.aba_vinculada"></span>
+                                    </template>
+                                    <template x-if="!m.ja_vinculado">
+                                        <span class="picker-item-badge not-linked">Não vinculado</span>
+                                    </template>
+                                </div>
+                                <i :class="m.ja_vinculado ? 'fas fa-link' : 'fas fa-plus'" class="picker-item-icon"></i>
+                            </button>
+                        </template>
+                    </div>
+                </template>
+            </div>
+            <footer class="modal-footer flex justify-end gap-2 mt-4">
+                <button class="btn btn-secondary" type="button" x-on:click="pickerOpen = false">Cancelar</button>
             </footer>
         </div>
     </div>
@@ -70,9 +208,8 @@
     <script src="../../shared/apiService.js"></script>
     <script src="../../shared/baseController.js"></script>
     <script src="../../shared/validation.js"></script>
-    <script src="../../shared/components/FormField.js"></script>
-    <script src="../../shared/components/ReusableModal.js"></script>
     <script src="../../shared/components/LoadingSpinner.js"></script>
     <script src="script.js"></script>
+    <script src="../../shared/alpine-csp.min.js"></script>
 </body>
 </html>

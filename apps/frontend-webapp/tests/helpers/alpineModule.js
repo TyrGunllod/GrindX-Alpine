@@ -15,6 +15,7 @@ const ROOT = path.join(__dirname, '..', '..');
 const MIGRATED = [
     { name: 'admin-skins', data: 'xAdminSkins' },
     { name: 'dashboard', scriptPath: 'dashboard.js', htmlPath: 'dashboard.html', data: 'xDashboard' },
+    { name: 'structure', data: 'xStructure' },
 ];
 
 /**

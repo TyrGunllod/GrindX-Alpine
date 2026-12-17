@@ -253,3 +253,32 @@
   min-height: 44px;
   min-width: 44px;
 }
+
+/* Icon picker (antes gerado inline por FormField.createIconSelect) */
+.icon-picker-preview { margin-top: 0.5rem; font-size: 1.5rem; }
+.icon-picker-grid {
+    max-height: 320px; overflow-y: auto; margin-top: 0.5rem;
+    border: 1px solid var(--border-color, #e2e8f0); border-radius: 8px; padding: 8px;
+}
+.icon-picker-grid.readonly-grid { pointer-events: none; opacity: 0.6; }
+.icon-picker-cat {
+    font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em;
+    color: var(--text-muted, #64748b); padding: 8px 4px 4px;
+    border-bottom: 1px solid var(--border-color, #e2e8f0); margin-bottom: 6px;
+}
+.icon-picker-cat:not(:first-child) { margin-top: 12px; }
+.icon-picker-cells {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(48px, 1fr));
+    gap: 6px; padding: 0 4px;
+}
+.icon-picker-item {
+    display: flex; align-items: center; justify-content: center;
+    width: 48px; height: 48px; border: 2px solid transparent; border-radius: 8px;
+    cursor: pointer; background: var(--bg-card, #fff); font-size: 1.2rem;
+    transition: border-color .2s, background .2s;
+}
+.icon-picker-item:hover { border-color: var(--border-color, #e2e8f0); background: var(--bg-card-hover, #f1f5f9); }
+.icon-picker-item.selected {
+    border-color: var(--primary, #00c2e0);
+    background: rgba(0, 194, 224, 0.125);
+}
