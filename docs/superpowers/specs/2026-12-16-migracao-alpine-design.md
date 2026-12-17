@@ -92,10 +92,11 @@ document.addEventListener('alpine:init', () => {
 ```
 
 - **Transição (ponte — decisão do autor do design)**: o registro
-  `window.grindx.controllers.BaseController` **continua existindo** até o fim da Fase 2 — os
-  módulos ainda não migrados (bootstrap em `DOMContentLoaded`) precisam dele. Sem a ponte, o app
-  inteiro quebra da Fase 0 até a Fase 2 acabar, inviabilizando o QA por módulo. A ponte sai na
-  limpeza do fim da Fase 2.
+  `window.grindx.controllers.BaseController` continuou existindo durante toda a migração — os
+  módulos ainda não migrados (bootstrap em `DOMContentLoaded`) precisavam dele. **Revisão na
+  limpeza da Fase 2:** o registro de CLASSE é **permanente** (sem module system, é a única forma
+  de compartilhar a base; todos os controllers a estendem). O que foi eliminado de vez foi o
+  bootstrap de INSTÂNCIAS via `DOMContentLoaded` — agora é `Alpine.data`.
 
 ## Ordem canônica de scripts (index.html de módulo)
 
@@ -172,8 +173,10 @@ Fim da fase (numa mudança só, para o `cache.addAll` nunca ver 404):
   `components/` some inteira).
 - Deletar `DataTable.js`, `FormField.js`, `ReusableModal.js`.
 - `sw.js`: atualizar o path do LoadingSpinner no `STATIC_ASSETS`, remover `ReusableModal.js`/
-  `FormField.js` da lista, bump `CACHE` (`grindx-v9` → `grindx-v10`).
-- Remover a ponte `window.grindx.controllers` (nenhum consumidor restante).
+  `FormField.js` da lista, bump `CACHE` (`grindx-v10` → `grindx-v11`, mais os bumps intermediários
+  da fase).
+- O registro de CLASSE `window.grindx.controllers.BaseController` permanece (compartilhamento
+  permanente sem module system); o bootstrap de instâncias via `DOMContentLoaded` é o que some.
 - Ajustar o `src` do LoadingSpinner nos `index.html`.
 
 ## Fase 3 — Skill `create-standalone-module`

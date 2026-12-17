@@ -24,7 +24,7 @@ test('token reflete o token atual, não um snapshot do construtor', () => {
     assert.equal(controller.token, 'a2');
 });
 
-test('ponte: window.grindx.controllers.BaseController permanece registrado até o fim da Fase 2', () => {
+test('ponte: window.grindx.controllers.BaseController permanece registrado (compartilhamento de classe sem module system)', () => {
     const win = { grindx: { session: { getToken: () => 'x' } } };
     const BaseController = loadBaseController(win);
     assert.equal(typeof BaseController, 'function');
