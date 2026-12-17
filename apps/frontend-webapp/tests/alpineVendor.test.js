@@ -28,3 +28,14 @@ test('limpeza Fase 2: components/ removida, LoadingSpinner em shared/, cache v11
     assert.ok(!fs.existsSync(path.join(__dirname, '..', 'shared', 'components')), 'pasta components/ deve não existir');
     assert.ok(fs.existsSync(path.join(__dirname, '..', 'shared', 'LoadingSpinner.js')), 'LoadingSpinner deve estar em shared/');
 });
+
+test('TODOS os paths do STATIC_ASSETS existem em disco (cache.addAll é atômico — 404 derruba o install)', () => {
+    const paths = [...SW.matchAll(/'([^']+)'/g)]
+        .map(m => m[1])
+        .filter(p => p.startsWith('/') && p !== '/' && !p.includes("'"))
+        .filter(p => !p.startsWith('http'));
+    assert.ok(paths.length >= 20, 'parse do STATIC_ASSETS capturou menos paths que o esperado');
+    for (const p of paths) {
+        assert.ok(fs.existsSync(path.join(__dirname, '..', p)), `asset do precache não existe em disco: ${p}`);
+    }
+});

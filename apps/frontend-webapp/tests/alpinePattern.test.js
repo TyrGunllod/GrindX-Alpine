@@ -80,3 +80,43 @@ test('usuarioLabel: log sem usuário (sistema) mostra —, não #undefined', () 
     assert.equal(controller.usuarioLabel({ user_id: 5 }), '#5');
     assert.equal(controller.usuarioLabel({ user_id: 5, usuario_username: 'joao' }), 'joao');
 });
+
+// --- mensagens (Fase 2): broadcast não fica obsoleto ao trocar de categoria ---
+
+function makeMensagensController(winOverrides = {}) {
+    const SCRIPT2 = fs.readFileSync(path.join(__dirname, '..', 'modules', 'mensagens', 'script.js'), 'utf8');
+    const listeners = {};
+    const doc = { addEventListener: (ev, fn) => { listeners[ev] = fn; } };
+    const win = Object.assign({
+        grindx: {
+            controllers: { BaseController: class {} },
+            config: { API_BASE_URL: '' },
+            session: { getUserProfile: () => ({ id: 1, role: 'admin' }) },
+            api: { get: async () => ({ items: [], total: 0, total_pages: 0, page: 1 }) },
+            mensagens: null,
+        },
+    }, winOverrides);
+    new Function('window', 'document', SCRIPT2)(win, doc);
+    let factory;
+    globalThis.Alpine = { data: (name, f) => { factory = f; } };
+    try {
+        listeners['alpine:init']();
+    } finally {
+        delete globalThis.Alpine;
+    }
+    return { controller: factory(), win };
+}
+
+test('mensagens: broadcast desmarca ao trocar para categoria sem permissão', () => {
+    const { controller } = makeMensagensController();
+    controller.isAdmin = true; // init() seta isso no browser; o harness não roda init
+    controller.composeForm.categoria = 'SISTEMA';
+    controller.composeForm.broadcast = true;
+    controller.onCategoriaChange();
+    assert.equal(controller.composeForm.broadcast, true, 'SISTEMA permite broadcast');
+
+    controller.composeForm.categoria = 'DIRETA';
+    controller.onCategoriaChange();
+    assert.equal(controller.composeForm.broadcast, false, 'DIRETA não permite broadcast — flag não pode ficar obsoleta');
+    assert.equal(controller.canBroadcast, false);
+});
