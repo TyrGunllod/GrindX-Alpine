@@ -1,4 +1,4 @@
-const CACHE = 'grindx-v10';
+const CACHE = 'grindx-v11';
 const STATIC_ASSETS = [
     '/',
     '/index.html',
@@ -10,14 +10,12 @@ const STATIC_ASSETS = [
     '/shared/app.js',
     '/shared/apiService.js',
     '/shared/baseController.js',
+    '/shared/LoadingSpinner.js',
     '/shared/alpine-csp.min.js',
     '/shared/validation.js',
     '/shared/skinLoader.js',
     '/shared/notificationBridge.js',
     '/shared/mensagensWidget.js',
-    '/shared/components/LoadingSpinner.js',
-    '/shared/components/ReusableModal.js',
-    '/shared/components/FormField.js',
     '/assets/site.webmanifest',
     '/assets/icon-192.png',
     '/assets/icon-512.png',
