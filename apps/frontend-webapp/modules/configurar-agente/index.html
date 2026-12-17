@@ -8,7 +8,7 @@
     <link rel="stylesheet" href="../../shared/core.css">
     <link rel="stylesheet" href="style.css">
 </head>
-<body class="module-page">
+<body class="module-page" x-data="xAgente">
     <div class="container animate-in">
         <header class="page-header mb-8">
             <div>
@@ -26,8 +26,11 @@
 
             <div class="form-group">
                 <label for="moduleSelect">Módulo do ERP</label>
-                <select id="moduleSelect" class="form-control">
-                    <option value="">Carregando módulos...</option>
+                <select id="moduleSelect" class="form-control" x-model="moduleSlug" x-cloak>
+                    <option value="">Selecione o módulo...</option>
+                    <template x-for="m in modules" :key="m.slug">
+                        <option :value="m.slug" x-text="m.nome"></option>
+                    </template>
                 </select>
             </div>
 
@@ -37,7 +40,7 @@
             </div>
 
             <div class="form-actions">
-                <button class="btn btn-primary" id="importBtn">
+                <button class="btn btn-primary" x-on:click="importManual()" :disabled="importing">
                     <i class="fas fa-cloud-upload-alt"></i> Importar manual
                 </button>
             </div>
@@ -56,8 +59,28 @@
                             <th scope="col">Ações</th>
                         </tr>
                     </thead>
-                    <tbody id="manuaisBody">
-                        <tr><td colspan="4">Carregando...</td></tr>
+                    <tbody x-cloak>
+                        <template x-if="manuaisLoading">
+                            <tr><td colspan="4" class="text-muted">Carregando...</td></tr>
+                        </template>
+                        <template x-if="manuaisError">
+                            <tr><td colspan="4" class="text-muted" x-text="manuaisError"></td></tr>
+                        </template>
+                        <template x-if="manuaisVazios">
+                            <tr><td colspan="4" class="text-muted">Nenhum manual indexado ainda.</td></tr>
+                        </template>
+                        <template x-for="m in manuais" :key="m.module + m.filename">
+                            <tr>
+                                <td x-text="m.module"></td>
+                                <td x-text="m.filename"></td>
+                                <td x-text="m.chunks"></td>
+                                <td>
+                                    <button class="btn-icon danger-btn" title="Remover manual" aria-label="Remover manual" x-on:click="deleteManual(m.module, m.filename)">
+                                        <i class="fas fa-trash" aria-hidden="true"></i>
+                                    </button>
+                                </td>
+                            </tr>
+                        </template>
                     </tbody>
                 </table>
             </div>
@@ -71,5 +94,6 @@
     <script src="../../shared/baseController.js"></script>
     <script src="../../shared/components/LoadingSpinner.js"></script>
     <script src="script.js"></script>
+    <script src="../../shared/alpine-csp.min.js"></script>
 </body>
 </html>
