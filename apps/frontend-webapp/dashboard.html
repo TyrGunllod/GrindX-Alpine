@@ -35,7 +35,7 @@
     <link rel="stylesheet" href="dashboard.css">
     <link rel="stylesheet" href="widget/widget.css">
 </head>
-<body class="dashboard-layout layout-topbar">
+<body class="dashboard-layout layout-topbar" x-data="xDashboard">
 
     <!-- A11y: Skip to content link -->
     <a href="#moduleViewport" class="sr-only focus:not-sr-only">Pular para o conteúdo</a>
@@ -47,8 +47,8 @@
                      <span class="logo-text">GrindX</span>
                        <div class="user-dropdown" id="userDropdownSidebar" role="menu">
                          <div class="dropdown-user-info">
-                             <strong class="dropdown-user-name" id="userNameSidebar">...</strong>
-                             <span class="dropdown-user-role" id="userRoleSidebar">...</span>
+                             <strong class="dropdown-user-name" id="userNameSidebar" x-text="userDisplayName">...</strong>
+                             <span class="dropdown-user-role" id="userRoleSidebar" x-text="userRoleLabel">...</span>
                          </div>
                          <div class="nav-dropdown-divider"></div>
                           <button class="nav-dropdown-item" role="menuitem" data-profile="true">
@@ -73,34 +73,61 @@
               </button>
           </header>
 
-          <nav class="sidebar-nav" id="mainNav">
-               <div class="nav-group">
-                   <div class="nav-title">
-                       <div class="nav-title-label">
-                           <i class="fas fa-th-large"></i>
-                           <span>Menu</span>
-                       </div>
-                   </div>
-                   <button type="button" class="nav-link active" data-module="home">
-                       <i class="fas fa-home"></i> <span>Dashboard</span>
-                   </button>
-                   <button type="button" class="nav-link" data-module="estoque">
-                       <i class="fas fa-box"></i> <span>Estoque</span>
-                   </button>
-               </div>
-
-               <div class="nav-group admin-only" id="adminNav" style="display: none;">
-                   <div class="nav-title">
-                       <div class="nav-title-label">
-                           <i class="fas fa-cog"></i>
-                           <span>Gestão</span>
-                       </div>
-                   </div>
-                   <button type="button" class="nav-link" data-module="admin-users">
-                       <i class="fas fa-users-cog"></i> <span>Usuários</span>
-                   </button>
-               </div>
-           </nav>
+          <nav class="sidebar-nav" id="mainNav" x-cloak>
+              <template x-if="!abas.length">
+                  <div>
+                      <div class="nav-group">
+                          <div class="nav-title">
+                              <div class="nav-title-label">
+                                  <i class="fas fa-th-large"></i>
+                                  <span>Menu</span>
+                              </div>
+                          </div>
+                          <button type="button" class="nav-link active" data-module="home">
+                              <i class="fas fa-home"></i> <span>Dashboard</span>
+                          </button>
+                      </div>
+                  </div>
+              </template>
+              <template x-for="aba in abas" :key="aba.id">
+                  <div style="display: contents;">
+                      <div class="nav-group collapsed" :id="'group-' + aba.id">
+                          <div class="nav-title">
+                              <div class="nav-title-label">
+                                  <i :class="aba.icone || 'fas fa-folder'" class="icon-lg"></i>
+                                  <span x-text="aba.nome"></span>
+                              </div>
+                              <i class="fas fa-chevron-down chevron"></i>
+                          </div>
+                          <div class="nav-links-container">
+                              <template x-for="item in sortedItems(aba)">
+                                  <div style="display: contents;">
+                                      <div x-show="item._tipo === 'aba'" class="nav-subgroup collapsed" :id="'subgroup-' + item.id">
+                                          <div class="nav-subtitle">
+                                              <div class="nav-title-label">
+                                                  <i :class="item.icone || 'fas fa-folder'" class="icon-sm"></i>
+                                                  <span x-text="item.nome"></span>
+                                              </div>
+                                              <i class="fas fa-chevron-down chevron"></i>
+                                          </div>
+                                          <div class="nav-links-container">
+                                              <template x-for="mod in item.modulos || []">
+                                                  <button type="button" class="nav-link" :data-module="mod.slug" :data-url="mod.url">
+                                                      <i :class="mod.icone || 'fas fa-cube'" class="icon-sm"></i> <span x-text="mod.nome"></span>
+                                                  </button>
+                                              </template>
+                                          </div>
+                                      </div>
+                                      <button x-show="item._tipo === 'modulo'" type="button" class="nav-link" :data-module="item.slug" :data-url="item.url">
+                                          <i :class="item.icone || 'fas fa-cube'" class="icon-sm"></i> <span x-text="item.nome"></span>
+                                      </button>
+                                  </div>
+                              </template>
+                          </div>
+                      </div>
+                  </div>
+              </template>
+          </nav>
 
           <footer class="sidebar-footer">
                <div class="copyright-text">© 2026 GrindX. Desenvolvido por Alex Grellet.</div>
@@ -116,8 +143,8 @@
                 <span class="logo-text">GrindX</span>
                  <div class="user-dropdown" id="userDropdownTopbar" role="menu">
                    <div class="dropdown-user-info">
-                       <strong class="dropdown-user-name" id="userNameTopbarDropdown">...</strong>
-                       <span class="dropdown-user-role" id="userRoleTopbarDropdown">...</span>
+                       <strong class="dropdown-user-name" id="userNameTopbarDropdown" x-text="userDisplayName">...</strong>
+                       <span class="dropdown-user-role" id="userRoleTopbarDropdown" x-text="userRoleLabel">...</span>
                    </div>
                    <div class="nav-dropdown-divider"></div>
                     <button class="nav-dropdown-item" role="menuitem" data-profile="true">
@@ -133,8 +160,47 @@
                    </button>
                </div>
            </div>
-           <nav class="topbar-nav" id="topbarNav" aria-label="Navegação Principal">
-               <!-- Renderizado dinamicamente por renderTopbarNav() -->
+           <nav class="topbar-nav" id="topbarNav" aria-label="Navegação Principal" x-cloak>
+               <div class="topbar-nav-scroll">
+                   <template x-for="(aba, idx) in abas" :key="aba.id">
+                       <div style="display: contents;">
+                           <div class="nav-group-topbar" :data-group="aba.id">
+                               <button class="nav-group-trigger" aria-haspopup="true" aria-expanded="false">
+                                   <i :class="aba.icone || 'fas fa-folder'" class="icon"></i>
+                                   <span :title="aba.nome" x-text="truncate(aba.nome, 16)"></span>
+                                   <i class="fas fa-chevron-down chevron"></i>
+                                   <span class="active-dot"></span>
+                               </button>
+                               <div class="nav-dropdown" role="menu">
+                                   <template x-for="item in sortedItems(aba)">
+                                       <div style="display: contents;">
+                                           <div x-show="item._tipo === 'aba'" class="nav-dropdown-subgroup collapsed" :data-child="item.id">
+                                               <div class="nav-dropdown-subgroup-label">
+                                                   <i :class="item.icone || 'fas fa-folder'"></i>
+                                                   <span x-text="item.nome"></span>
+                                                   <i class="fas fa-chevron-down chevron"></i>
+                                               </div>
+                                               <div class="nav-dropdown-child-container">
+                                                   <template x-for="mod in item.modulos || []">
+                                                       <button class="nav-dropdown-item" :data-module="mod.slug" :data-url="mod.url">
+                                                           <i :class="mod.icone || 'fas fa-cube'"></i> <span class="nav-dropdown-text" :title="mod.nome" x-text="truncate(mod.nome, 30)"></span>
+                                                       </button>
+                                                   </template>
+                                               </div>
+                                           </div>
+                                           <button x-show="item._tipo === 'modulo'" class="nav-dropdown-item" :data-module="item.slug" :data-url="item.url">
+                                               <i :class="item.icone || 'fas fa-cube'"></i> <span class="nav-dropdown-text" :title="item.nome" x-text="truncate(item.nome, 30)"></span>
+                                           </button>
+                                       </div>
+                                   </template>
+                               </div>
+                           </div>
+                           <template x-if="idx < abas.length - 1">
+                               <div class="nav-separator"></div>
+                           </template>
+                       </div>
+                   </template>
+               </div>
            </nav>
            <div class="topbar-right" id="topbarRight">
                <!-- Espaço reservado para futuras abas -->
@@ -142,9 +208,9 @@
        </header>
 
       <!-- Preview Banner (shown when skin_preview query param is present) -->
-      <div id="skinPreviewBanner" class="skin-preview-banner" style="display: none;">
+      <div id="skinPreviewBanner" class="skin-preview-banner" x-show="previewBannerVisible">
           <div class="skin-preview-banner-content">
-              <span id="skinPreviewBannerText">🔍 Preview da skin 'Carregando...'</span>
+              <span id="skinPreviewBannerText" x-text="previewBannerText">🔍 Preview da skin 'Carregando...'</span>
               <div class="skin-preview-banner-actions">
                   <button id="applyPermanentBtn" class="btn btn-primary">Aplicar Permanentemente</button>
                   <button id="closePreviewBtn" class="btn btn-secondary">Fechar Preview</button>
@@ -158,12 +224,17 @@
              <button class="btn-icon md-hide" id="openSidebar" aria-label="Abrir menu">
                  <i class="fas fa-bars"></i>
              </button>
-             <div class="top-bar-title" id="activeModuleTitle">Painel de Controle</div>
+             <div class="top-bar-title" id="activeModuleTitle" x-text="activeModuleTitle">Painel de Controle</div>
          </header>
 
          <section class="content-area" id="moduleViewport" role="region" aria-live="polite">
-             <!-- Os módulos serão injetados aqui -->
-             <div class="loader-overlay" id="moduleLoader" style="display: none;">
+             <!-- Os módulos são carregados aqui -->
+             <template x-if="activeModuleUrl">
+                 <div class="iframe-zoom-wrapper" :style="zoomStyle">
+                     <iframe id="moduleFrame" class="module-iframe" :src="activeModuleUrl" x-on:load="onModuleFrameLoad()"></iframe>
+                 </div>
+             </template>
+             <div class="loader-overlay" id="moduleLoader" x-show="loading">
                  <div class="spinner"></div>
              </div>
          </section>
@@ -180,11 +251,11 @@
     <script src="shared/mensagensWidget.js"></script>
     <script src="shared/serverLogout.js"></script>
     <script src="shared/baseController.js"></script>
-    <script src="shared/components/ReusableModal.js"></script>
     <script src="shared/components/LoadingSpinner.js"></script>
     <script src="shared/skinLoader.js"></script>
     <script src="dashboard.js"></script>
     <script src="widget/widget.js"></script>
+    <script src="shared/alpine-csp.min.js"></script>
 
 
 </body></html>
