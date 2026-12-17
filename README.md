@@ -25,7 +25,7 @@ O projeto utiliza micro-serviços no backend e um Portal Orquestrador (Shell) no
 
 ### Frontend
 
-- **Portal Modular (porta 8101):** Shell que gerencia navegação e carrega módulos via iframe isolado. **PWA-ready** (service worker, manifest com ícones 192x192 e 512x512, `display: standalone`). Preparado para reverse proxy (nginx) com same-origin API, CSP estático e HTTPS.
+- **Portal Modular (porta 8101):** Shell que gerencia navegação e carrega módulos via iframe isolado. Frontend em **Alpine.js build CSP** (vendored em `shared/alpine-csp.min.js`, sem `eval`/`new Function` — a CSP do nginx fica intacta); controllers reativos em `script.js`, templates `x-for`/`x-text` no HTML. **PWA-ready** (service worker, manifest com ícones 192x192 e 512x512, `display: standalone`). Preparado para reverse proxy (nginx) com same-origin API, CSP estático e HTTPS.
 - **Módulos:** `admin-skins`, `admins`, `auditoria`, `configurar-agente`, `home`, `importer`, `mensagens`, `profile`, `structure`, `users` — cada um é standalone e testável independentemente.
 - **Mensagens (`modules/mensagens/`)** — mensagens internas com threads, anexos e badge de não lidas no mascote; backend `app/mensagens/` (`/v1/mensagens`).
 - **Inatividade:** `shared/inactivity.js` — sistema de inatividade com logout automático; `shared/serverLogout.js` notifica a API no logout manual e por inatividade (`POST /v1/auth/logout`); `shared/apiService.js` renova o access token automaticamente no primeiro `401` (`POST /v1/auth/refresh`) e repete a requisição.

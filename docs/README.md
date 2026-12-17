@@ -2,7 +2,7 @@
 
 # GrindX — Documentação
 
-Sistema de Gestão Integrado (ERP modular) em monorepo Python + Vanilla JS.
+Sistema de Gestão Integrado (ERP modular) em monorepo Python + Alpine.js (frontend).
 
 ---
 

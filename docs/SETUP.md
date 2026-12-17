@@ -361,7 +361,7 @@ Usar a skill do assistente:
 .opencode/skills/create-standalone-module/SKILL.md
 ```
 
-Cobre: backend FastAPI + SQLAlchemy models, frontend vanilla JS, testes, migration Alembic e auto-registro.
+Cobre: backend FastAPI + SQLAlchemy models, frontend Alpine.js CSP (padrão novo), testes, migration Alembic e auto-registro.
 
 ---
 

@@ -7,7 +7,7 @@
     <link rel="stylesheet" href="/shared/core.css">
     <link rel="stylesheet" href="style.css">
 </head>
-<body>
+<body x-data="x{entity_name}" x-cloak>
     <div class="page-container module-page" id="app">
         <header class="page-header mb-8">
             <div>
@@ -17,53 +17,108 @@
                 </div>
                 <p class="text-muted">{menu_description}</p>
             </div>
-            <div class="header-actions">
-                <button class="btn btn-primary" id="btn-novo">+ Novo {entity_name}</button>
+            <div class="actions-group" style="margin-top: var(--space-4);">
+                <button class="btn btn-primary" x-on:click="openModal(null)">+ Novo {entity_name}</button>
             </div>
         </header>
 
         <div class="filters-row mb-8">
-            <input type="text" class="form-control" id="search-input" placeholder="Buscar...">
+            <input type="text" class="form-control" placeholder="Buscar..." x-model="search">
         </div>
 
         <div id="table-container">
-            <table>
-                <thead>
-                    <tr>
-                        <th>ID</th>
-                        <th>Nome</th>
-                        <th>Ações</th>
-                    </tr>
-                </thead>
-                <tbody id="table-body"></tbody>
-            </table>
-            <div id="empty-state" class="state-panel" style="display:none">
-                <strong>Nenhum registro encontrado.</strong>
+            <template x-if="!filtered.length">
+                <div class="state-panel">
+                    <strong>Nenhum registro encontrado.</strong>
+                </div>
+            </template>
+            <div class="modelo-grid" id="lista-modelos">
+                <template x-for="m in filtered" :key="m.id">
+                    <article class="modelo-card">
+                        <div class="modelo-icon"><i :class="m.icone || 'fas fa-file-alt'"></i></div>
+                        <div class="modelo-info">
+                            <div class="modelo-code" x-text="(m.prefixo || '') + '-' + (m.codigo || '')"></div>
+                            <div class="modelo-name" x-text="m.nome || ''"></div>
+                            <div class="modelo-desc" x-text="m.descricao || ''"></div>
+                        </div>
+                        <div class="modelo-actions">
+                            <button class="btn-icon" x-on:click="openModal(m)" aria-label="Editar">&#9998;</button>
+                            <button class="btn-icon" x-on:click="handleDelete(m.id)" aria-label="Excluir">&#128465;</button>
+                        </div>
+                    </article>
+                </template>
             </div>
+            <div class="text-muted" style="padding: 0.5rem 0;"><span x-text="filtered.length"></span> registro(s)</div>
         </div>
     </div>
 
-    <!-- Modal -->
-    <div class="modal-overlay" id="modal-entity" role="dialog" aria-modal="true" aria-labelledby="modal-title" style="display:none">
+    <!-- Modal (fecha só no Cancelar ou depois de salvar — ver SKILL.md 3.1) -->
+    <div class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="modal-title" x-show="modalOpen">
         <div class="modal-card">
             <header class="modal-header">
-                <h3 id="modal-title">Novo {entity_name}</h3>
+                <h3 id="modal-title" x-text="modalTitle">Novo {entity_name}</h3>
             </header>
-            <form id="form-entity" class="modal-content grid grid-md-2">
+            <form class="modal-content grid grid-md-2" x-on:submit.prevent="handleSubmit()">
                 <div class="form-group">
-                    <label for="field-nome">Nome</label>
-                    <input type="text" id="field-nome" name="nome" required minlength="2" maxlength="100">
+                    <label for="f-codigo">Codigo</label>
+                    <input type="text" id="f-codigo" name="codigo" required x-model="form.codigo">
+                </div>
+                <div class="form-group">
+                    <label for="f-prefixo">Prefixo</label>
+                    <input type="text" id="f-prefixo" name="prefixo" x-model="form.prefixo">
+                </div>
+                <div class="form-group">
+                    <label for="f-nome">Nome</label>
+                    <input type="text" id="f-nome" name="nome" required minlength="2" maxlength="100" x-model="form.nome">
+                </div>
+                <div class="form-group">
+                    <label>Icone</label>
+                    <div class="icon-preview" id="icon-preview"><i :class="form.icone"></i></div>
+                    <div class="icon-picker-grid" x-show="iconPickerOpen">
+                        <template x-for="grp in iconGroups" :key="grp.cat">
+                            <div>
+                                <div class="icon-category" x-text="grp.cat"></div>
+                                <div class="icon-grid-items">
+                                    <template x-for="icon in grp.icons" :key="icon">
+                                        <span class="icon-item" :class="{ selected: form.icone === icon }" :title="icon" x-on:click="pickIcon(icon)">
+                                            <i :class="icon"></i>
+                                        </span>
+                                    </template>
+                                </div>
+                            </div>
+                        </template>
+                    </div>
+                    <button type="button" class="btn btn-sm btn-outline" x-on:click="iconPickerOpen = !iconPickerOpen">Escolher icone</button>
+                </div>
+                <div class="form-group" style="grid-column: 1 / -1;">
+                    <label for="f-descricao">Descricao</label>
+                    <textarea id="f-descricao" name="descricao" class="form-control" rows="2" x-model="form.descricao"></textarea>
+                </div>
+                <div style="grid-column: 1 / -1;">
+                    <template x-for="(s, i) in form.secoes" :key="s.num">
+                        <div class="form-group">
+                            <label x-text="'Secao ' + s.num"></label>
+                            <div class="secao-opcional-item">
+                                <span class="secao-num" x-text="s.num + '.'"></span>
+                                <input type="text" class="form-input secao-input" maxlength="30" x-model="s.value" :placeholder="'Secao ' + s.num">
+                                <button type="button" class="btn-icon secao-clear" aria-label="Limpar" x-show="s.value" x-on:click="clearSecao(i)">×</button>
+                            </div>
+                        </div>
+                    </template>
+                    <button type="button" class="btn btn-sm btn-outline" x-show="form.secoes.length < 15" x-on:click="addSecao()">+ Adicionar secao</button>
                 </div>
             </form>
-            <footer class="modal-footer">
-                <button type="button" class="btn" id="btn-cancel">Cancelar</button>
-                <button type="button" class="btn btn-primary" id="btn-save">Salvar</button>
+            <footer class="modal-footer flex justify-end gap-2">
+                <button type="button" class="btn" x-on:click="closeModal()">Cancelar</button>
+                <button type="button" class="btn btn-primary" :disabled="saving" x-on:click="handleSubmit()">Salvar</button>
             </footer>
         </div>
     </div>
+    <div id="toast-container" class="toast-container"></div>
     <script src="/shared/config.js"></script>
     <script src="/shared/app.js"></script>
     <script src="version.js"></script>
     <script src="script.js"></script>
+    <script src="/shared/alpine-csp.min.js"></script>
 </body>
 </html>

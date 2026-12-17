@@ -1,6 +1,6 @@
 ---
 name: create-standalone-module
-description: Use when creating new GrindX modules that must be developed and tested independently outside the monorepo, then packaged as a zip (make release) and installed manually by copying it into the GrindX import/ folder. Covers backend (FastAPI/SQLAlchemy), frontend (vanilla JS), self-contained tests and Alembic migration.
+description: Use when creating new GrindX modules that must be developed and tested independently outside the monorepo, then packaged as a zip (make release) and installed manually by copying it into the GrindX import/ folder. Covers backend (FastAPI/SQLAlchemy), frontend (Alpine.js build CSP), self-contained tests and Alembic migration.
 ---
 
 # Create Standalone Module — GrindX
@@ -17,15 +17,15 @@ Antes dos parâmetros do módulo, **sempre pergunte qual padrão de frontend e b
 
 | Opção | Frontend | CSS | JS | Banco | Backend | GrindX API |
 |-------|----------|-----|----|-------|---------|------------|
-| **(A) Padrão GrindX** (Recomendado) | HTML puro | CSS puro (`var(--...)`, Grid, Flex) | Vanilla JS (fetch, template strings, delegated events) | PostgreSQL (via SQLAlchemy + Alembic) | FastAPI + SQLAlchemy | `api-postgres` |
-| **(A2) GrindX + SQL Server** | HTML puro | CSS puro | Vanilla JS | SQL Server (via pyodbc, raw SQL) | FastAPI + SQLAlchemy | `api-sqlserver` |
+| **(A) Padrão GrindX** (Recomendado) | HTML com diretivas Alpine | CSS puro (`var(--...)`, Grid, Flex) | Alpine.js build CSP + controller ES (estado reativo + getters) | PostgreSQL (via SQLAlchemy + Alembic) | FastAPI + SQLAlchemy | `api-postgres` |
+| **(A2) GrindX + SQL Server** | idem Alpine CSP | CSS puro | idem | SQL Server (via pyodbc, raw SQL) | FastAPI + SQLAlchemy | `api-sqlserver` |
 | **(B) Outro padrão** | Especificar | Especificar | Especificar | Especificar | Especificar | Especificar |
 
 - Se escolher **(A)**, siga os templates padrão (migration Alembic para `api-postgres`).
 - Se escolher **(A2)**, mesmo frontend, SQL Server com raw SQL (sem ORM/Alembic — o zip não leva `migration/`).
 - Se escolher **(B)**, pergunte detalhadamente e adapte os templates.
 
-> **Pasta `shared` na raiz do módulo**: o módulo referencia `/shared/core.css`, `/shared/config.js` e `/shared/app.js` (caminho absoluto a partir da raiz da webapp). No GrindX isso usa a **`shared` padrão** (`apps/frontend-webapp/shared/`); no **standalone**, o fallback (`core.css`, `config.js`, `app.js`) vive na pasta **`shared/` da raiz do módulo**, **coexistindo** com o pacote Python (`__init__.py`, `exceptions/`, `schemas/`). Toda a pasta `shared/` é **apenas fallback standalone** — o `package()`/`release()` a exclui do zip e o `make dev-frontend` serve a **raiz do módulo** (não a pasta de cada aba). O `version.js` é específico do módulo e fica na **raiz** de cada frontend (carregado como `version.js`).
+> **Pasta `shared` na raiz do módulo**: o módulo referencia `/shared/core.css`, `/shared/config.js`, `/shared/app.js` e `/shared/alpine-csp.min.js` (caminho absoluto a partir da raiz da webapp). No GrindX isso usa a **`shared` padrão** (`apps/frontend-webapp/shared/`); no **standalone**, o fallback (`core.css`, `config.js`, `app.js`, `alpine-csp.min.js`) vive na pasta **`shared/` da raiz do módulo**, **coexistindo** com o pacote Python (`__init__.py`, `exceptions/`, `schemas/`). Toda a pasta `shared/` é **apenas fallback standalone** — o `package()`/`release()` a exclui do zip e o `make dev-frontend` serve a **raiz do módulo** (não a pasta de cada aba). O `version.js` é específico do módulo e fica na **raiz** de cada frontend (carregado como `version.js`).
 
 ## Parameter Questionnaire
 
@@ -128,7 +128,7 @@ Project_Management/modulo-{module_name}/
 │           └── README.md
 ├── shared/
 │   ├── __init__.py
-│   ├── core.css, config.js, app.js             # Fallback frontend (raiz) — Templates/shared/standalone/shared/*
+│   ├── core.css, config.js, app.js, alpine-csp.min.js  # Fallback frontend (raiz) — Templates/shared/standalone/shared/*
 │   ├── exceptions/
 │   │   ├── __init__.py
 │   │   └── base.py                             # Templates/shared/standalone/shared_exceptions.py
@@ -205,6 +205,10 @@ Substitua `{menu_label}`, `{frontend_prefix}`, `{tab1}`, `{tab1_nome}`. Redireci
 **primeira aba** com `meta refresh` (sem JS): sem este arquivo, `http://localhost:7080/`
 lista as pastas em vez de abrir o módulo. Só existe no standalone — o zip leva
 `frontend/*` para o GrindX e a raiz do módulo não vai no pacote.
+
+### `shared/alpine-csp.min.js` → `templates/shared/standalone/shared/alpine-csp.min.js`
+Cópia do build CSP do Alpine vendido no monorepo (`apps/frontend-webapp/shared/alpine-csp.min.js`,
+sem `eval`/`new Function`). **Apenas fallback standalone**, não vai no zip.
 
 ### `shared/core.css` → `templates/shared/standalone/shared/core.css`
 Variáveis CSS (`--primary`, `--bg-card`, `--border-color`, etc.) + padrão de modal (header/footer fixos, `.modal-content`, bottom-sheet mobile) para standalone sem o monorepo. **Apenas fallback standalone** — no GrindX o módulo usa a `shared` padrão em `/shared/core.css` e a `shared/` da raiz do módulo **não vai no zip**.
@@ -371,7 +375,7 @@ Use templates:
 - Como `.page-header` usa `flex-direction: column; align-items: flex-start`, o primeiro `<div>` filho precisa de `width: 100%` (regra `.page-header > div { width: 100%; }` no `style.css`) para o `.page-header-container` ocupar a largura total e o badge ir ao **extremo direito**
 
 **Regras HTML:**
-- HTML5 semântico, zero dependências externas (sem CDN, sem bibliotecas)
+- HTML5 semântico, zero dependências externas além do **Alpine CSP vendored** (`/shared/alpine-csp.min.js`)
 - `<meta name="viewport" content="width=device-width, initial-scale=1.0">` obrigatório
 - Incluir no `<head>` (caminho **absoluto** `/shared/...` = `shared` padrão do GrindX; `version.js` fica na **raiz** do frontend):
   ```html
@@ -380,11 +384,32 @@ Use templates:
   <script src="/shared/config.js"></script>
   <script src="/shared/app.js"></script>
   <script src="version.js"></script>
-  <script src="script.js" defer></script>
+  <script src="script.js"></script>
+  <script src="/shared/alpine-csp.min.js"></script>
   ```
-- Ordem: `config.js` → `app.js` → `version.js` → `script.js` (o `config.js` define `window.GRINDX_CONFIG.API_BASE_URL`; `version.js` define `window.{module_upper}_VERSION`)
-- Modais com `role="dialog"`, `aria-modal="true"`, `aria-labelledby`
+- Ordem: `config.js` → `app.js` → `version.js` → `script.js` → **`alpine-csp.min.js` por último**
+  (o `script.js` registra o listener `alpine:init` ANTES do Alpine carregar; o `config.js` define
+  `window.GRINDX_CONFIG.API_BASE_URL`; `version.js` define `window.{module_upper}_VERSION`)
+- `<body x-data="x{entity_name}" x-cloak>` — sempre nomear o componente (`x-data` vazio dá warning no build CSP)
+- Modais com `role="dialog"`, `aria-modal="true"`, `aria-labelledby` + `x-show` (nada de `style="display:none"` manual)
 - `data-label` em `<td>` para CSS mobile
+
+**Restrições do build CSP (o build oficial `@alpinejs/csp` avalia expressões SEM `eval`/`new Function`):**
+- ✅ Suportado nos atributos: literais de objeto/array, operações básicas, comparações, negação,
+  chamadas de método (com argumentos), atribuição simples em top-level (`count = 0`), `x-model`
+  (único que lida com paths aninhados), getters
+- ❌ Bloqueado nos atributos: arrow functions (`=>`), template literals, spread, destructuring,
+  encadeamento complexo, globais (`Math`, `JSON`, `document`, `window`), **atribuição a
+  propriedade aninhada** (`form.email = ''` falha — reset de formulário vira **método do controller**)
+- ❌ `x-html` **proibido** (render com string HTML some de vez — `x-text` escapa por padrão)
+- ❌ **Diretivas Alpine em `<iframe>`** — o build CSP recusa ("Evaluating expressions on an iframe
+  is prohibited"); iframe é imperativo por definição (src/onload via JS)
+- ❌ **Atributos `x-*` em strings JS** (`innerHTML`/template literals que criam DOM): o Alpine não
+  hidrata nós criados depois do load — seções dinâmicas viram template estático no HTML com
+  `x-for`/`x-if`/`x-show`
+- ❌ Event handlers inline HTML (`onclick=` etc.) — usar `x-on:click` (+ modificadores `.stop`/`.prevent`)
+- Estado no controller como fonte única (`this.form` com `x-model`); lógica condicional de
+  template vira **getter/método**; render com `x-for` + `:key`
 
 **Estrutura padrão do modal:**
 ```html
@@ -411,11 +436,14 @@ Use templates:
 **Regras JS:**
 - NUNCA importar bibliotecas externas (React, Vue, jQuery, Axios)
 - NUNCA usar TypeScript — apenas JS puro
+- Controller ES registrado via `alpine:init`: `document.addEventListener('alpine:init', () => { Alpine.data('x{entity_name}', () => new {entity_name}Controller()); })`
+- O controller **NÃO** chama `this.init()` no construtor — o Alpine chama `init()` sozinho (init duplo quebra)
+- Classe **pura** (não estende `window.grindx.controllers.BaseController` — o standalone não o tem); `setBadgeVersao()` e `showToast()` são funções locais do template
 - `API_BASE`: relativa no GrindX (`/{route_api}`), absoluta no standalone (`http://localhost:7000/{route_api}`)
 - `_fetch()` com detecção de contexto: `window.grindx.session` (JWT no GrindX); no standalone vai **sem header**
 - `downloadFromUrl()` para PDF/binários: no GrindX manda o `Authorization`; no standalone não precisa de credencial
-- Eventos via delegated event bubbling no container pai
-- Ciclo de vida: `DOMContentLoaded` → `init()` → carregar dados → renderizar
+- Sem `innerHTML` com dados (render é template reativo); strings JS nunca contêm atributos `x-*`
+- Ciclo de vida: o Alpine chama `init()` após o registro — carregar dados dentro dele
 
 **Dual-context auth:**
 - **GrindX**: `window.grindx.session.getToken()` → `Authorization: Bearer {token}`
@@ -597,10 +625,11 @@ pytest tests/ -k {module_name} -v
 
 ### PostgreSQL (opção A)
 
-- [ ] **Tech Stack definido**: Padrão GrindX (HTML puro + CSS puro + Vanilla JS + PostgreSQL)
+- [ ] **Tech Stack definido**: Padrão GrindX (Alpine CSP + CSS puro + controller ES + PostgreSQL)
 - [ ] **Frontend prefix definido**: Prefixo abreviado para sub-módulos (ex: `gp`)
 - [ ] **Frontend tabs definido**: Array de abas com name, url, menu_icone, order
-- [ ] **Standalone prerequisites**: `app/__init__.py`, `app/main.py`, `app/core/` (config, database_protheus, auth), `app/modules/iam/base.py`, `shared/` (exceptions, schemas), `.env.example`, `.gitignore`
+- [ ] **Standalone prerequisites**: `app/__init__.py`, `app/main.py`, `app/core/` (config, database_protheus, auth), `app/modules/iam/base.py`, `shared/` (exceptions, schemas, **alpine-csp.min.js**), `.env.example`, `.gitignore`
+- [ ] **Frontend no padrão Alpine CSP**: `<body x-data="x{entity_name}" x-cloak>`, registro via `alpine:init`, sem `onclick`/`innerHTML`/`x-html`/arrow em atributo, `alpine-csp.min.js` por último (guard no `test_modal_contrato.py`)
 - [ ] **`index.html` na raiz** apontando para a primeira aba (`meta refresh`, sem JS) — a raiz do `http.server` nunca pode listar pastas, e `test_root_index.py` guarda isso
 - [ ] **Standalone sem credencial**: `identidade_standalone` com `USUARIO_DEV = 1` em `app/core/auth.py`; nenhum `X-API-Key`/`?api_key=` no backend nem no `script.js`. Autenticação real só no GrindX (JWT)
 - [ ] **Modais sem botão de fechar**: só `Cancelar` e `Salvar` no rodapé, fechando apenas no cancelar ou no envio bem-sucedido (`test_modal_contrato.py`)

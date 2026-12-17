@@ -405,4 +405,4 @@ Nunca versionar:
 | structlog | 24.1.0 | Logging estruturado |
 | ruff | 0.3.0 | Linting e formatação |
 
-Frontend: Vanilla JS, sem dependências externas, sem build tools.
+Frontend: Alpine.js build CSP (vendored, ~20KB), sem build tools/npm; lógica em controllers ES reativos.

@@ -306,3 +306,7 @@ h2 { font-size: clamp(1.25rem, 4vw, 2rem); font-weight: 600; }
     white-space: nowrap;
     align-self: center;
 }
+
+/* Alpine.js: evita flash de template antes do Alpine hidratar */
+[x-cloak] { display: none !important; }
+
