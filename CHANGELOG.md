@@ -2,6 +2,14 @@
 
 <!-- version list -->
 
+## Unreleased
+
+### Continuous Integration
+
+- Generate changelog in release and bump actions to node24
+  ([`c4f08f2`](https://github.com/TyrGunllod/GrindX-Alpine/commit/c4f08f2a1c350a080772cbc1b0bdadd13a243512))
+
+
 ## v1.0.0 (2026-12-16)
 
 - Initial Release
@@ -54,7 +62,7 @@
 - Prevent double submit and duplicate topbar listener
   ([`f53958d`](https://github.com/TyrGunllod/GrindX/commit/f53958d428bf5e291ccbc4f811ea36d703de64c5))
 
-- Reviewer findings — proxy flag, session commits, blob errors, onclick XSS
+- Reviewer findings â€” proxy flag, session commits, blob errors, onclick XSS
   ([`dcb080e`](https://github.com/TyrGunllod/GrindX/commit/dcb080e2bbf35a76f9d4c09f1b88c508796035fa))
 
 - Scope theme deletion to the caller company
@@ -298,7 +306,7 @@
 
 ### Chores
 
-- Ajuste de padding no módulo users
+- Ajuste de padding no mÃ³dulo users
   ([`78379f5`](https://github.com/TyrGunllod/GrindX/commit/78379f59ce3bbc78a271b35d03f5f74c2aa6e85f))
 
 ### Documentation
@@ -343,7 +351,7 @@
 
 ### Bug Fixes
 
-- **mensagens**: Abrir tópico e arquivar voltam a funcionar
+- **mensagens**: Abrir tÃ³pico e arquivar voltam a funcionar
   ([#6](https://github.com/TyrGunllod/GrindX/pull/6),
   [`9a8547b`](https://github.com/TyrGunllod/GrindX/commit/9a8547bd757781d10dd0269d923db0bb50675bc2))
 
@@ -354,13 +362,13 @@
   ([#6](https://github.com/TyrGunllod/GrindX/pull/6),
   [`9a8547b`](https://github.com/TyrGunllod/GrindX/commit/9a8547bd757781d10dd0269d923db0bb50675bc2))
 
-- **mensagens**: Exclamação some ao ler ([#6](https://github.com/TyrGunllod/GrindX/pull/6),
+- **mensagens**: ExclamaÃ§Ã£o some ao ler ([#6](https://github.com/TyrGunllod/GrindX/pull/6),
   [`9a8547b`](https://github.com/TyrGunllod/GrindX/commit/9a8547bd757781d10dd0269d923db0bb50675bc2))
 
 - **mensagens**: Respostas chegam ao remetente ([#6](https://github.com/TyrGunllod/GrindX/pull/6),
   [`9a8547b`](https://github.com/TyrGunllod/GrindX/commit/9a8547bd757781d10dd0269d923db0bb50675bc2))
 
-- **mensagens**: Topico com ultima mensagem primeiro e exclamação danger para não lidas
+- **mensagens**: Topico com ultima mensagem primeiro e exclamaÃ§Ã£o danger para nÃ£o lidas
   ([#6](https://github.com/TyrGunllod/GrindX/pull/6),
   [`9a8547b`](https://github.com/TyrGunllod/GrindX/commit/9a8547bd757781d10dd0269d923db0bb50675bc2))
 
@@ -409,7 +417,7 @@
 
 ### Features
 
-- Módulo central de mensagens internas (mensageiro)
+- MÃ³dulo central de mensagens internas (mensageiro)
   ([#6](https://github.com/TyrGunllod/GrindX/pull/6),
   [`9a8547b`](https://github.com/TyrGunllod/GrindX/commit/9a8547bd757781d10dd0269d923db0bb50675bc2))
 
@@ -451,7 +459,7 @@
 - **mensagens**: Broadcast para SISTEMA/AVISO ([#6](https://github.com/TyrGunllod/GrindX/pull/6),
   [`9a8547b`](https://github.com/TyrGunllod/GrindX/commit/9a8547bd757781d10dd0269d923db0bb50675bc2))
 
-- **mensagens**: Contagem no balão de greeting do mascote
+- **mensagens**: Contagem no balÃ£o de greeting do mascote
   ([#6](https://github.com/TyrGunllod/GrindX/pull/6),
   [`9a8547b`](https://github.com/TyrGunllod/GrindX/commit/9a8547bd757781d10dd0269d923db0bb50675bc2))
 
@@ -459,11 +467,11 @@
   ([#6](https://github.com/TyrGunllod/GrindX/pull/6),
   [`9a8547b`](https://github.com/TyrGunllod/GrindX/commit/9a8547bd757781d10dd0269d923db0bb50675bc2))
 
-- **mensagens**: Icone de envelope no aviso do balão de greeting
+- **mensagens**: Icone de envelope no aviso do balÃ£o de greeting
   ([#6](https://github.com/TyrGunllod/GrindX/pull/6),
   [`9a8547b`](https://github.com/TyrGunllod/GrindX/commit/9a8547bd757781d10dd0269d923db0bb50675bc2))
 
-- **mensagens**: Mover Nova Mensagem, Status e Ordenação para o header
+- **mensagens**: Mover Nova Mensagem, Status e OrdenaÃ§Ã£o para o header
   ([#6](https://github.com/TyrGunllod/GrindX/pull/6),
   [`9a8547b`](https://github.com/TyrGunllod/GrindX/commit/9a8547bd757781d10dd0269d923db0bb50675bc2))
 
@@ -1546,7 +1554,7 @@
 - Restore per-module permission model and improve permissions UI
   ([`d5814cc`](https://github.com/TyrGunllod/GrindX/commit/d5814cc81f698e711ce13019a498b6f04717611c))
 
-- Show all modules to non-admin users except Gestão tab
+- Show all modules to non-admin users except GestÃ£o tab
   ([`dcc3e91`](https://github.com/TyrGunllod/GrindX/commit/dcc3e918c7c507b7c5807fde378468016005e43c))
 
 
@@ -1684,7 +1692,7 @@
 
 ### Documentation
 
-- Update project state — 251 tests, CSP 8001, shared volume, xhtml2pdf deps
+- Update project state â€” 251 tests, CSP 8001, shared volume, xhtml2pdf deps
   ([`c15480a`](https://github.com/TyrGunllod/GrindX/commit/c15480a65a54a6ce22324e8f95c6e094e60daca9))
 
 
@@ -2691,7 +2699,7 @@
 
 ### Documentation
 
-- Atualizar API.md — remover produtos, adicionar import
+- Atualizar API.md â€” remover produtos, adicionar import
   ([`22d6723`](https://github.com/TyrGunllod/GrindX/commit/22d67230b93180a9adfa86c87509932ac94fc714))
 
 - Atualizar MAPA-ARQUIVOS com estrutura atual
@@ -2718,42 +2726,42 @@
 
 ### Features
 
-- **security**: SECRET_KEY com validação de entropia Shannon (mínimo 3.5 bits/caractere)
-- **security**: Senhas temporárias com expiração de 15 minutos via `secrets` module
+- **security**: SECRET_KEY com validaÃ§Ã£o de entropia Shannon (mÃ­nimo 3.5 bits/caractere)
+- **security**: Senhas temporÃ¡rias com expiraÃ§Ã£o de 15 minutos via `secrets` module
 - **security**: Rate limiting com SlowAPI e chaves duplas (IP + user_id) para ambas as APIs
-- **security**: Validação de magic bytes em uploads via biblioteca `filetype`
-- **security**: CORS strict mode em produção (nunca `*`)
+- **security**: ValidaÃ§Ã£o de magic bytes em uploads via biblioteca `filetype`
+- **security**: CORS strict mode em produÃ§Ã£o (nunca `*`)
 - **cache**: Camada de cache in-memory com `cachetools` TTLCache (15 min TTL)
-- **indexes**: 5 índices B-tree via migração Alembic para queries comuns
-- **health**: Health checks profundos com verificação de conectividade + schema
-- **versioning**: Módulo de versionamento de API documentado (`versioning.py`)
-- **docs**: Script para exportação OpenAPI (`scripts/export_openapi.py`)
+- **indexes**: 5 Ã­ndices B-tree via migraÃ§Ã£o Alembic para queries comuns
+- **health**: Health checks profundos com verificaÃ§Ã£o de conectividade + schema
+- **versioning**: MÃ³dulo de versionamento de API documentado (`versioning.py`)
+- **docs**: Script para exportaÃ§Ã£o OpenAPI (`scripts/export_openapi.py`)
 
 ### Bug Fixes
 
 - **health**: Corrigir health check para SQLite (tabelas sem prefixo de schema)
-- **health**: Adicionar `connect_timeout=5` para evitar hang quando DB inacessível
-- **auth**: Corrigir cache invalidation após criar usuário
+- **health**: Adicionar `connect_timeout=5` para evitar hang quando DB inacessÃ­vel
+- **auth**: Corrigir cache invalidation apÃ³s criar usuÃ¡rio
 - **auth**: Corrigir mock de `temp_password_hash` e `expires_at` em testes
 - **frontend**: Adicionar prefixo `/v1/` correto nas chamadas API
 
 ### Improvements
 
-- **error-codes**: Registro centralizado de códigos de erro (`packages/shared/exceptions/codes.py`)
-- **path-traversal**: Proteção contra directory traversal no theme_router
-- **model-docs**: Documentação de re-exports em `app/models/usuario.py`
-- **config**: Centralização de API URLs no frontend
-- **lint**: Correção de todos os erros de lint e formatação com ruff
+- **error-codes**: Registro centralizado de cÃ³digos de erro (`packages/shared/exceptions/codes.py`)
+- **path-traversal**: ProteÃ§Ã£o contra directory traversal no theme_router
+- **model-docs**: DocumentaÃ§Ã£o de re-exports em `app/models/usuario.py`
+- **config**: CentralizaÃ§Ã£o de API URLs no frontend
+- **lint**: CorreÃ§Ã£o de todos os erros de lint e formataÃ§Ã£o com ruff
 
 ### Infrastructure
 
-- **pytest-cov**: Configurado com threshold de 70% mínimo
-- **migrations**: Consolidação de migrações órfãs (cadeia linear com único head)
-- **schema**: Validação de `_SCHEMA_TRANSLATE` cobre todos os 4 schemas PostgreSQL
+- **pytest-cov**: Configurado com threshold de 70% mÃ­nimo
+- **migrations**: ConsolidaÃ§Ã£o de migraÃ§Ãµes Ã³rfÃ£s (cadeia linear com Ãºnico head)
+- **schema**: ValidaÃ§Ã£o de `_SCHEMA_TRANSLATE` cobre todos os 4 schemas PostgreSQL
 
 ### Documentation
 
-- **AGENTS.md**: Atualizado com informações de segurança, performance e infraestrutura
+- **AGENTS.md**: Atualizado com informaÃ§Ãµes de seguranÃ§a, performance e infraestrutura
 - **CONCERNS.md**: 17/21 itens resolvidos (81%)
 
 ---
@@ -2939,10 +2947,10 @@
 - **importer**: Adicionar estilos CSS para cards inline
   ([`96e4eb3`](https://github.com/TyrGunllod/GrindX/commit/96e4eb3a609db3d96d3b75ddd69ed7d611aa1acb))
 
-- **importer**: Adicionar função abrirCard para expansão de cards
+- **importer**: Adicionar funÃ§Ã£o abrirCard para expansÃ£o de cards
   ([`0d15110`](https://github.com/TyrGunllod/GrindX/commit/0d1511064626f7ae80f841805cd4ee1c609c539a))
 
-- **importer**: Adicionar função criarCardExpandido para renderizar card
+- **importer**: Adicionar funÃ§Ã£o criarCardExpandido para renderizar card
   ([`9e8d5e2`](https://github.com/TyrGunllod/GrindX/commit/9e8d5e2f5c7462b753f61e834d1f41bd73a0085a))
 
 - **importer**: Adicionar propriedade modules ao controller
@@ -2954,19 +2962,19 @@
 - **importer**: Adicionar verificacao manual de arquivos
   ([`b876092`](https://github.com/TyrGunllod/GrindX/commit/b8760927a87e2e76cced77c77a72d3d7f308ac66))
 
-- **importer**: Ajustar estrutura HTML e lógica de cards para tabela válida
+- **importer**: Ajustar estrutura HTML e lÃ³gica de cards para tabela vÃ¡lida
   ([`833fadb`](https://github.com/TyrGunllod/GrindX/commit/833fadb0f066cd30deee540fb57342da36013bbd))
 
-- **importer**: Modificar bindEvents para suportar expansão de cards
+- **importer**: Modificar bindEvents para suportar expansÃ£o de cards
   ([`31867c0`](https://github.com/TyrGunllod/GrindX/commit/31867c0232f9b3f2d127cf88aca109fd73f9be9d))
 
-- **importer**: Salvar dados dos módulos na instância do controller
+- **importer**: Salvar dados dos mÃ³dulos na instÃ¢ncia do controller
   ([`09fc89a`](https://github.com/TyrGunllod/GrindX/commit/09fc89a5f23afc2eb66f7e0dafd241a8ea32b19c))
 
 - **scripts**: Auto-instalar dependencias no generate_favicon.py
   ([`7c53ba7`](https://github.com/TyrGunllod/GrindX/commit/7c53ba7656fb1d61bd77cd41d41b3f10f06f547f))
 
-- **seed**: Add importer module to Gestão tab
+- **seed**: Add importer module to GestÃ£o tab
   ([`cca3f10`](https://github.com/TyrGunllod/GrindX/commit/cca3f10bf7fa2df2a837fedf1f979b0b05d34c54))
 
 - **skill**: Adicionar module.json e comando package ao create-standalone-module
@@ -2986,7 +2994,7 @@
 - Update test paths and import_module.py for apps/ migration
   ([`5db099d`](https://github.com/TyrGunllod/GrindX/commit/5db099dcec3ff4444d6facefb0348315fdb6b30f))
 
-- **api**: Remover módulo produto completo (router, service, schema, model, tests)
+- **api**: Remover mÃ³dulo produto completo (router, service, schema, model, tests)
   ([`15cc908`](https://github.com/TyrGunllod/GrindX/commit/15cc9081aad2944c5518f55be8a0e3207bcbb24f))
 
 - **api**: Renomear prefixo /v1/estoque para /v1/produto
@@ -3215,7 +3223,7 @@
 
 ### Features
 
-- **skins**: Adicionar mais opções de fontes no editor de skins e corrigir carregamento de fontes
+- **skins**: Adicionar mais opÃ§Ãµes de fontes no editor de skins e corrigir carregamento de fontes
   ausentes no FONT_CDN_MAP
   ([`d1d22bc`](https://github.com/TyrGunllod/GrindX/commit/d1d22bc4a7237a9ac6cf2dbb78cc7765e8cc4d71))
 
@@ -3317,7 +3325,7 @@
 - **skins**: Aumentar margem vertical da barra de rolagem para nao sobrepor cantos arredondados
   ([`217e8d2`](https://github.com/TyrGunllod/GrindX/commit/217e8d21d1bd666feab093b3a6de88eca698a330))
 
-- **theme**: Corrige imports e teste de criação a partir de template
+- **theme**: Corrige imports e teste de criaÃ§Ã£o a partir de template
   ([`5927839`](https://github.com/TyrGunllod/GrindX/commit/592783927842b605718fc4126e4e3b7e525d3610))
 
 - **ui**: Alterar scrollbar global para valor initial
@@ -3333,10 +3341,10 @@
 
 ### Code Style
 
-- **skins**: Reduzir largura da barra de rolagem no modal de edição de temas
+- **skins**: Reduzir largura da barra de rolagem no modal de ediÃ§Ã£o de temas
   ([`5485d92`](https://github.com/TyrGunllod/GrindX/commit/5485d92b0213e169ace0093c5a6cae6cfc04b437))
 
-- **theme**: Aplica formatação ruff em theme_router.py
+- **theme**: Aplica formataÃ§Ã£o ruff em theme_router.py
   ([`f6402a9`](https://github.com/TyrGunllod/GrindX/commit/f6402a9d19fc670d9e00fa3648f179bc8b6de194))
 
 ### Features
@@ -3350,10 +3358,10 @@
 - **admin-skins**: Adiciona feedback toast ao salvar, ativar e excluir skins
   ([`0186e49`](https://github.com/TyrGunllod/GrindX/commit/0186e49cd803cb277780d25f776afa2db5da9b37))
 
-- **gestao**: Impedir deleção de módulos criados na aba Gestão
+- **gestao**: Impedir deleÃ§Ã£o de mÃ³dulos criados na aba GestÃ£o
   ([`6ad6313`](https://github.com/TyrGunllod/GrindX/commit/6ad6313bac1e65c8d02cbaeb6fc26ed8591e02ec))
 
-- **sidebar**: Altera ícone do avatar conforme perfil do usuário
+- **sidebar**: Altera Ã­cone do avatar conforme perfil do usuÃ¡rio
   ([`151a0f7`](https://github.com/TyrGunllod/GrindX/commit/151a0f7af7be86cd5da0a5084e228d9778d29651))
 
 - **skin-loader**: Exibe nome da empresa ao lado do logo quando sidebar expandida
