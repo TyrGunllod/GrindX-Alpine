@@ -2,6 +2,54 @@
 
 <!-- version list -->
 
+## v1.2.1 (2026-12-18)
+
+### Bug Fixes
+
+- Parse migration annotations like Union[...] in legacy files
+  ([`c9ca023`](https://github.com/TyrGunllod/GrindX-Alpine/commit/c9ca02383fc94d12d8058cb2919fb2f09843b1a4))
+
+- Sqlserver modules no longer break the api-sqlserver on dual-context
+  ([`5f815b3`](https://github.com/TyrGunllod/GrindX-Alpine/commit/5f815b3b1f6e950aa2dd9e459da64ef2069d4727))
+
+### Continuous Integration
+
+- Generate changelog in release and bump actions to node24
+  ([`c4f08f2`](https://github.com/TyrGunllod/GrindX-Alpine/commit/c4f08f2a1c350a080772cbc1b0bdadd13a243512))
+
+### Documentation
+
+- Document auth no-op fallback in router dual-context (skill)
+  ([`65700ee`](https://github.com/TyrGunllod/GrindX-Alpine/commit/65700ee69b77c99370c3d9b51a250883eeafe31b))
+
+- Regenerate changelog (retroactive to v1.0.0)
+  ([`914bcb1`](https://github.com/TyrGunllod/GrindX-Alpine/commit/914bcb19efcd1073b2be2d7e8e14d644cde57597))
+
+
+## Unreleased
+
+### Bug Fixes
+
+- Parse migration annotations like Union[...] in legacy files
+  ([`c9ca023`](https://github.com/TyrGunllod/GrindX-Alpine/commit/c9ca02383fc94d12d8058cb2919fb2f09843b1a4))
+
+- Sqlserver modules no longer break the api-sqlserver on dual-context
+  ([`5f815b3`](https://github.com/TyrGunllod/GrindX-Alpine/commit/5f815b3b1f6e950aa2dd9e459da64ef2069d4727))
+
+### Continuous Integration
+
+- Generate changelog in release and bump actions to node24
+  ([`c4f08f2`](https://github.com/TyrGunllod/GrindX-Alpine/commit/c4f08f2a1c350a080772cbc1b0bdadd13a243512))
+
+### Documentation
+
+- Document auth no-op fallback in router dual-context (skill)
+  ([`65700ee`](https://github.com/TyrGunllod/GrindX-Alpine/commit/65700ee69b77c99370c3d9b51a250883eeafe31b))
+
+- Regenerate changelog (retroactive to v1.0.0)
+  ([`914bcb1`](https://github.com/TyrGunllod/GrindX-Alpine/commit/914bcb19efcd1073b2be2d7e8e14d644cde57597))
+
+
 ## Unreleased
 
 ### Continuous Integration
