@@ -264,6 +264,9 @@ Substitua `{module_name}`, `{entity_name}`, `{route_prefix}`, `{route_tag}`.
 - **GrindX**: usa `app.database.get_db` (SQLAlchemy session) + JWT auth (`get_current_user`)
 - **Standalone**: usa `app.core.database_protheus.get_db_protheus` + identidade de desenvolvimento (`identidade_standalone`, sem credencial)
 - Ambos injetados via `Depends()` — FastAPI resolve automaticamente via try/except
+- **Auth com fallback no-op**: a api-sqlserver não tem `app.auth.dependencies` (pública) — o try
+  interno traz `get_current_user` como no-op quando a importação for para essa API, senão o
+  módulo derruba a API inteira na carga (fix 91abe6e)
 
 ### 1.7 `__init__.py` files
 Use templates:

@@ -97,8 +97,8 @@ def _write_source(import_dir: Path, name: str, revision: str = "100") -> None:
     )
 
 
-def _module_versions(api_dir: Path) -> Path:
-    return api_dir / "alembic" / "modulos" / "custo" / "versions"
+def _module_versions(api_dir: Path, module_name: str = "custo") -> Path:
+    return api_dir / "alembic" / "modulos" / module_name / "versions"
 
 
 def _module_migration(api_dir: Path, name: str, revision: str) -> None:
@@ -237,6 +237,50 @@ def test_copy_migration_label_nenhuma_quando_branch_aplicada(api_env, monkeypatc
     new1 = (dest / "101_add_custo_extra2.py").read_text(encoding="utf-8")
     assert 'branch_labels: str | list[str] = "mod_custo"' not in new1
     assert 'down_revision: str | None = "100"' in new1
+
+
+def test_copy_migration_preserva_legado_com_down_union(api_env, monkeypatch):
+    """down_revision com anotação Union[...] (estilo interozone) precisa ser lido."""
+    monkeypatch.setattr(im, "_get_db_revisions", lambda: {NATIVE_REVISION, "103u"})
+    v = api_env["versions"]
+    (v / "100_criar_tabela_pop_docs.py").write_text(
+        'revision: str = "100"\ndown_revision: str | None = "023a4c5d6e7f"\npop_docs\n',
+        encoding="utf-8",
+    )
+    (v / "101_add_secoes.py").write_text(
+        'revision: str = "101"\ndown_revision: str | None = "100"\npop_docs\n',
+        encoding="utf-8",
+    )
+    (v / "102_tema.py").write_text(
+        'revision: Union[str, None] = "102t"\n'
+        'down_revision: Union[str, None] = "101"\n',
+        encoding="utf-8",
+    )
+    (v / "103_fp.py").write_text(
+        'revision: str = "103u"\ndown_revision: str | None = "102t"\nfluxo_producao\n',
+        encoding="utf-8",
+    )
+    # o módulo importado é o pop_docs (dono das legacy 100/101)
+    (api_env["import_dir"] / "module.json").write_text(
+        '{"module_name": "pop_docs", "tables": ["pop_docs"]}', encoding="utf-8"
+    )
+    _write_source(api_env["import_dir"], "100_criar_tabela_pop_docs.py")
+
+    im.copy_migration(api_env["import_dir"])
+
+    # a cadeia do 103u depende de 101 e 100 → protegidas, nunca arquivadas
+    assert (v / "100_criar_tabela_pop_docs.py").exists()
+    assert (v / "101_add_secoes.py").exists()
+    assert (
+        _module_versions(api_env["api_dir"], "pop_docs")
+        / "104_criar_tabela_pop_docs.py"
+    ).exists()
+
+
+def test_revision_of_aceita_anotacao_union(api_env):
+    f = api_env["versions"] / "999_union.py"
+    f.write_text('revision: Union[str, None] = "999u"\n', encoding="utf-8")
+    assert im._revision_of(f) == "999u"
 
 
 def test_remove_new_migrations_limpa_dir_do_modulo(api_env, monkeypatch):

@@ -467,7 +467,7 @@ def _archive_legacy_files(
     ``down_revision`` de um arquivo que sobrevive — sem elas o head do core
     fica sem pai e todo comando alembic quebra. Retorna as mantidas.
     """
-    pattern = r'^down_revision(?:\s*:\s*\w+(?:\s*\|\s*None)?)?\s*=\s*"([^"]+)"'
+    pattern = r'^down_revision(?:\s*:\s*[^=]+)?\s*=\s*"([^"]+)"'
 
     def refs_of(paths: list[Path]) -> set[str]:
         refs = set()
@@ -550,7 +550,7 @@ def _revision_of(filepath: Path) -> str | None:
     except OSError:
         return None
     match = re.search(
-        r'^revision(?:\s*:\s*\w+(?:\s*\|\s*None)?)?\s*=\s*"([^"]+)"',
+        r'^revision(?:\s*:\s*[^=]+)?\s*=\s*"([^"]+)"',
         content,
         re.MULTILINE,
     )
@@ -584,14 +584,14 @@ def _rewrite_migration(
     rejeita o mesmo label em duas revisions.
     """
     content = re.sub(
-        r'^revision(?:\s*:\s*\w+(?:\s*\|\s*None)?)?\s*=\s*"[^"]*"',
+        r'^revision(?:\s*:\s*[^=]+)?\s*=\s*"[^"]*"',
         f'revision: str = "{revision}"',
         content,
         count=1,
         flags=re.MULTILINE,
     )
     content = re.sub(
-        r"^down_revision(?:\s*:\s*\w+(?:\s*\|\s*None)?)?\s*=\s*[^#\n]+",
+        r"^down_revision(?:\s*:\s*[^=]+)?\s*=\s*[^#\n]+",
         f'down_revision: str | None = "{down_revision}"',
         content,
         count=1,
