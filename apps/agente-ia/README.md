@@ -131,8 +131,7 @@ Swagger: `http://localhost:8003/v1/docs`.
 
 ## Deploy
 
-- **OCI (Always Free):** ver [docs/DEPLOYMENT-OCI.md](../../docs/DEPLOYMENT-OCI.md).
-- **Alternativo (Render + Supabase/Neon + OCI Object Storage):** ver [docs/DEPLOYMENT-ALT.md](../../docs/DEPLOYMENT-ALT.md) e [docs/DEPLOYMENT-SUPABASE.md](../../docs/DEPLOYMENT-SUPABASE.md).
+Deploy em nuvem: **fora do escopo no momento** — os guias (Render/OCI/Supabase) ficam no **repo antigo**: [github.com/TyrGunllod/GrindX](https://github.com/TyrGunllod/GrindX). Serão recriados quando os containers estiverem funcionando. Ver [docs/DEPLOYMENT.md](../../docs/DEPLOYMENT.md) para o caminho com containers.
 
 ---
 

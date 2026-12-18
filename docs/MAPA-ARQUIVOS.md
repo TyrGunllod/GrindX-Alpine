@@ -36,10 +36,7 @@ GrindX-Alpine/
 │   ├── API.md                  ✅ Referência de endpoints
 │   ├── DATABASE.md             ✅ Schema e migrações
 │   ├── DEPLOYMENT.md           ✅ Deploy com containers
-│   ├── DEPLOYMENT-OCI.md       ✅ Deploy do Agente de IA na OCI
-│   ├── DEPLOYMENT-ALT.md       ✅ Deploy alternativo (Render + Neon + OCI Object Storage)
-│   ├── DEPLOYMENT-RENDER.md    ✅ Passo a passo do deploy no Render
-│   ├── DEPLOYMENT-SUPABASE.md  ✅ Configuração do Supabase (Postgres + pgvector)
+│   Deploy em nuvem → histórico no repo antigo: github.com/TyrGunllod/GrindX
 │   ├── SECURITY.md             ✅ JWT e RBAC
 │   ├── SETUP.md                ✅ Guia de instalação
 │   ├── SKILLS.md               ✅ Skills do assistente
@@ -348,10 +345,7 @@ GrindX-Alpine/
 ├── README.md                           ✅
 ├── compose.yaml                        ✅ Orquestração Podman
 ├── compose.postgres.yaml               ✅ PostgreSQL + pgvector
-├── compose.oci.yaml                    ✅ Deploy OCI (agente + postgres)
 ├── .env.example                        ✅ Variáveis de ambiente (único, raiz)
-├── .env.oci.example                    ✅ Variáveis de produção (OCI)
-├── render.yaml                         ✅ Blueprint Render (deploy alternativo)
 ├── import/
 │   └── modulo-custo.zip                ✅ Pacote de importação
 ├── infra/
